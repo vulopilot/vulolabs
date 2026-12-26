@@ -166,7 +166,7 @@ class Storefront {
 	 * @return string
 	 */
 	public function hide_classic_title_on_product( $title, $post_id = 0 ) {
-		if ( wp_is_block_theme() || ! in_the_loop() || ! is_main_query() || (int) $post_id !== get_queried_object_id() ) {
+		if ( wp_is_block_theme() || ! in_the_loop() || ! is_main_query() || get_queried_object_id() !== (int) $post_id ) {
 			return $title;
 		}
 

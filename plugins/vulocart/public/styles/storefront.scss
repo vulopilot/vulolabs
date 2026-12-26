@@ -74,7 +74,7 @@
  * Spacing inside the storefront is its own flex and grid gaps - layout, so it is pinned here at two-class strength.
  * A theme's content typography (Astra's `.entry-content ul { padding-left: 20px; margin: revert }` and
  * `.entry-content p { margin-bottom: 1.6em }`, for one) outranks a single class and would otherwise indent the grid
- * and push the product info apart. Only what the rules below already set to zero is pinned.
+ * and push the product info apart. Each value repeats what the list's own rule sets.
  */
 :is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) :is(
 		.vulocart-product-template,
@@ -87,12 +87,12 @@
 }
 
 :is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) .vulocart-gallery__thumbs {
-	margin-inline: 0;
+	margin: 0.75rem 0 0;
 	padding: 0;
 }
 
 :is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) .vulocart-reviews__list {
-	margin-inline: 0;
+	margin: 0 0 var(--vc-gap);
 	padding: 0;
 }
 

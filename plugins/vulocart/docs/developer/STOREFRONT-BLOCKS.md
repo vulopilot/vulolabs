@@ -11,7 +11,7 @@ What a shopper sees. There are two sets of blocks.
 
 `Storefront\Storefront` registers every folder listed in `Storefront::BLOCKS` (and `Discovery` those in `Discovery::BLOCKS`) with `register_block_type()` and a render callback. Each is a `src/blocks/{name}/` folder holding only a `block.json`, which the build copies to `assets/js/block/{name}/`; `Block.php` leaves these out. Their block.json files name the handles `FrontendScripts::register_storefront_scripts()` registers: `public/js/{launch,view,cart,editor}.js` and `public/styles/storefront.scss`, minified into `assets/js/public/` and `assets/styles/public/`, so a change to them needs a build.
 
-- They work in any block theme and are styled from the active theme's design tokens (`public/styles/storefront.scss`). Through the Shop pattern and the page content they also work in classic themes.
+- They work in any block theme and are styled from the active theme's design tokens (`public/styles/storefront.scss`). Through the Shop pattern and the page content they also work in classic themes. See [Theme integration](#theme-integration).
 - The shopper's choices live in the URL: `vc_q` (search), `vc_cat` (category), `vc_sort`, `vc_page`. Every state is linkable and needs no JavaScript. `public/js/view.js` only auto-submits the filters and powers the add-to-cart button.
 - A product's page is the same shop page with `?product=<id>` (or a pretty URL, see below). While it shows a product, the page's own heading is hidden (`hide_title_on_product`) because the product prints its title.
 - `Storefront\ProductView::make()` turns a `Product` into the flat array every block prints, so price, sale state, stock and the call-to-action label are decided in one place. `make_detail()` adds the gallery, description, specifications, FAQs and all the prices the shopper can choose. Money is formatted by `ProductView::money()`, following Settings → General's currency position and separators (`price_format()`); the browser's `formatMoney()` (`src/blocks/shared/money.ts`) reads the same format. Prices pass through `ProductView::shown_price()`, which adds or takes out tax as Settings → Tax → Display → **Prices in the shop** asks, and `suffix` carries the price suffix.
@@ -63,7 +63,40 @@ What a shopper sees. There are two sets of blocks.
 
 ### Patterns and templates
 
-`Storefront` registers a pattern category "VuloCart" and three patterns: **Shop page**, **Cart page**, **Checkout page**. When WordPress supports `register_block_template()` it also registers the templates `vulocart//shop`, `vulocart//cart` and `vulocart//checkout` (theme header and footer around the block layouts). `Storefront::shop_markup()`, `cart_markup()` and `checkout_markup()` produce the block markup shared by the patterns and the templates.
+`Storefront` registers a pattern category "VuloCart" and three patterns: **Shop page**, **Cart page**, **Checkout page**. When WordPress supports `register_block_template()` it also registers the templates `vulocart//page-shop`, `vulocart//page-cart`, `vulocart//page-checkout` and `vulocart//page-my-account` (theme header and footer around the block layouts). `Storefront::shop_markup()`, `cart_markup()` and `checkout_markup()` produce the block markup shared by the patterns and the templates.
+
+## Theme integration
+
+The storefront's design is the active theme's; switching themes restyles it with no setting. Done so far for the shop, category (the shop with `vc_cat`) and product pages; the cart, checkout and account pages follow.
+
+**Design tokens.** `public/styles/storefront.scss` opens with `--vc-*` custom properties on `.vulocart-collection` and `.vulocart-product-details`. Each resolves from the theme (`--wp--preset--*`, `--wp--style--global--*`, `--wp--custom--*`) with a neutral fallback: text sizes, weights, line heights, accent / ink / surface colours, content and wide width, and the status colours. The rest of the stylesheet uses only these tokens, so it carries layout: grid, gaps, container queries.
+
+- Body text and controls use the theme's size at that spot (`--vc-text-base: 1em`); smaller and larger steps are its font-size presets.
+- The product title (`h1`) and section headings take the theme's heading styles. The card title keeps a card-sized scale, because a theme's `h3` is too large for a grid.
+- Status colours (`--vc-sale`, `--vc-success`, `--vc-error`, `--vc-warning`) use a palette colour the theme names `sale`, `success`, `error` or `warning`, and otherwise a neutral that keeps AA contrast against light text. Core's default `vivid-*` colours are deliberately skipped: every theme inherits them, and `vivid-green-cyan` is too light for white text.
+
+**Buttons and inputs.** Their look sits in `:where(…)` rules of zero specificity, so any rule a theme writes wins, and their layout (width, height, flex) sits in ordinary rules. A theme with a theme.json gets its whole button design from WordPress's global styles (`.wp-element-button`), so the defaults step aside entirely there: `Storefront::theme_styles_buttons()` adds `vulocart-theme-buttons` to the body. Inputs have no theme.json element, so the neutral field (theme font, theme colours) applies wherever the theme does not style inputs itself.
+
+**Spacing.** A theme's content styles (`.entry-content p`, `.entry-content ul`) outrank a single class, so the margins and padding of the storefront's lists and stacks are pinned at two-class strength near the top of the stylesheet.
+
+**Classic themes.** The blocks render inside the theme's own page template through the page content; there is no `template_include` takeover.
+
+- Without a block layout to inherit, the shop and product page get `.vulocart-classic` (`Storefront::classic_class()`), which caps them at the theme's wide width.
+- On a product page the theme's page title is blanked (`hide_classic_title_on_product`, main loop only), and `body.vulocart-product-view` hides the empty heading that leaves.
+
+**Template overrides.** The markup lives in `templates/`, rendered by `Storefront\Template::render( $name, $vars )`, which looks in the child theme, then the parent theme, then the plugin. To change one, copy it to `{theme}/vulocart/{name}`. Each file's header lists its variables, and which `data-*` attributes and field names the scripts need.
+
+| Page | Templates |
+|---|---|
+| Shop and category | `shop/filters.php`, `shop/product-card.php`, `shop/pagination.php`, `shop/no-results.php` |
+| Product | `product/breadcrumbs.php`, `product/gallery.php`, `product/purchase.php`, `product/stock.php`, `product/trust.php`, `product/facts.php`, `product/section.php`, `product/spec-table.php`, `product/faqs.php`, `product/reviews.php` |
+
+`Storefront::stars( $rating )` is public so an overridden template can draw the rating stars.
+
+**Theme compatibility files.** `Storefront\ThemeCompat` loads `templates/compat/{theme}.php` (hooks) and `templates/compat/{theme}.css` (added inline after the storefront stylesheet) only while that theme, or a child of it, is active. A child theme's own file wins over its parent's.
+
+- `astra.css` points the accent, ink and surface tokens at Astra's `--ast-global-color-*`.
+- `astra.php` turns off Astra's page title on product pages. It also swaps `wp-element-button` for Astra's `ast-button` on server-rendered VuloCart blocks, because core's `:root :where(.wp-element-button)` default would otherwise beat Astra's `button` rule and the buttons would not take Astra's Customizer colours.
 
 ## Product permalinks
 

@@ -152,6 +152,18 @@ The `vulocart/account` block. Routes are in `classes/Customer/AccountRest.php`.
 | `vulocart_account_tab_{id}` | filter | `$sections`, `$user` | A tab's content, as sections (same shape as an order's), served by `GET /customer/me/account/{id}` |
 | `window.vulocartAccountTabs[id]` | browser | `( { tab, client, customer } ) => ReactNode` | A richer screen for a tab instead of its sections. The page already shows the tab's label as a heading. To match the page use its classes: `vulocart-account-card`, `-list`, `-status is-good\|is-waiting\|is-bad\|is-off`, `-action`, `-primary wp-element-button`, `-empty`, `-error`. `client` is axios with the shopper's REST nonce. Set it before or after the account script loads: `( window.vulocartAccountTabs = window.vulocartAccountTabs \|\| {} ).subscriptions = render` |
 
+## Storefront theming
+
+How the shop and product pages take the active theme's design. See [STOREFRONT-BLOCKS](STOREFRONT-BLOCKS.md#theme-integration).
+
+| Hook | Type | Arguments | Purpose |
+|---|---|---|---|
+| `vulocart_template_path` | filter | `'vulocart'` | The folder, under the theme, that holds template overrides |
+| `vulocart_locate_template` | filter | `$file`, `$name` | The file a storefront template resolves to (`''` when none exists) |
+| `vulocart_classic_shop_wrapper` | filter | `'vulocart-classic'` or `''` | The class the shop and product page get under a classic theme. Return `''` to manage the width yourself |
+| `vulocart_theme_styles_buttons` | filter | `bool` (the theme has a theme.json) | Whether the theme's button design replaces the storefront's default buttons |
+| `vulocart_theme_compat_slugs` | filter | `string[]`, most specific first | The theme names a `templates/compat/` file is looked up under |
+
 ## vulocart-pro hooks
 
 | Hook | Type | Purpose |
