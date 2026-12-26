@@ -214,6 +214,8 @@ Guest and customer carts. Public; the cart token (`X-Cart-Token` header) is the 
 | PUT / PATCH | `/cart/items/{item_id}` | Public | Sets a line item's quantity |
 | DELETE | `/cart/items/{item_id}` | Public | Removes one line item from a cart |
 
+Each item carries `shown_unit_price` and `shown_subtotal`, and the totals `shown_subtotal`, `shown_total` and `tax_display`: the amounts as Settings → Tax → Display → **Prices in the cart and checkout** shows them. `tax_display` is `incl` or `excl` only when that differs from how prices are entered, else `''` (and the `shown_*` amounts equal the plain ones). What the buyer pays is still `total`.
+
 ## Order
 
 Placing, tracking and managing orders.
@@ -221,7 +223,7 @@ Placing, tracking and managing orders.
 | Method | Route | Access | What it does |
 |---|---|---|---|
 | GET | `/orders` | Admin | Lists orders, paginated - admin only |
-| POST | `/orders` | Public | Creates an order from a cart. When nothing in the cart ships, the billing address needs only a country (for tax). 400 `vulocart_invalid_billing_address` or `vulocart_invalid_shipping_address` when an address misses a required field or its postcode does not fit the country. 409 when the order is refused or its payment fails: the cart is kept, a payment already made is returned, and `data.pay_again` says whether to pay again |
+| POST | `/orders` | Public | Creates an order from a cart. When nothing in the cart ships, the billing address needs only a country (for tax). 400 `vulocart_invalid_billing_address` or `vulocart_invalid_shipping_address` when an address misses a required field or its postcode does not fit the country. 400 `vulocart_country_not_sold` for a billing country outside Settings → General → **Where you sell**, and `vulocart_country_not_shipped` for a shipping country outside it when the cart ships (`AddressService::country_allowed()`). 409 when the order is refused or its payment fails: the cart is kept, a payment already made is returned, and `data.pay_again` says whether to pay again |
 | POST | `/orders/manual` | Admin | Creates a draft order directly from a merchant-picked item list - admin only |
 | GET | `/orders/track` | Public | The guest order-tracking lookup: order number + access token, both required. An unpaid order has `payment`: how to pay it online |
 | PUT / PATCH | `/orders/bulk-fulfillment-status` | Admin | Transitions many orders to the same fulfillment status in one request: backs the admin grid's bulk-action dropdown |
@@ -241,7 +243,7 @@ Payment methods, payment intents, webhooks and order payment actions.
 | Method | Route | Access | What it does |
 |---|---|---|---|
 | GET | `/payment/methods` | Public | Returns every currently-available payment method |
-| POST | `/payment/intent` | Public | Creates a payment intent against a cart. A second request whose `payment_data` names a started payment (`payment_intent_id`, `order_id` or `razorpay_order_id`) finishes it for its original amount and needs no address or shipping method; 409 `vulocart_unknown_payment` when it was not started for this cart. 400 `vulocart_nothing_to_pay` when the total is 0: place the order without a payment. 400 `vulocart_invalid_billing_address` or `vulocart_invalid_shipping_address`, before anything is charged, when a postcode does not fit its country. With an order's pay token (`payment.token`) as `X-Cart-Token` it pays that order |
+| POST | `/payment/intent` | Public | Creates a payment intent against a cart. A second request whose `payment_data` names a started payment (`payment_intent_id`, `order_id` or `razorpay_order_id`) finishes it for its original amount and needs no address or shipping method; 409 `vulocart_unknown_payment` when it was not started for this cart. 400 `vulocart_nothing_to_pay` when the total is 0: place the order without a payment. 400 `vulocart_invalid_billing_address` or `vulocart_invalid_shipping_address`, before anything is charged, when a postcode does not fit its country, and `vulocart_country_not_sold` / `vulocart_country_not_shipped` as for `POST /orders`. With an order's pay token (`payment.token`) as `X-Cart-Token` it pays that order |
 | POST | `/payments/webhook/{gateway}` | Public | Dispatches an inbound gateway webhook - public, see class docblock for why |
 | GET | `/payments/stripe/config` | Public | `{ publishable_key }` for Stripe.js; empty unless Stripe is configured |
 | GET | `/payments/paypal/config` | Public | `{ client_id, currency, intent }` for the PayPal SDK; `intent` is `capture` or `authorize` from the capture mode |
@@ -255,7 +257,7 @@ Shipping methods offered at checkout.
 
 | Method | Route | Access | What it does |
 |---|---|---|---|
-| GET | `/shipping/methods` | Public | Returns every currently-available shipping method |
+| GET | `/shipping/methods` | Public | Returns every currently-available shipping method. With local pickup on, one has the id `local_pickup` (`ShippingService::PICKUP`) and a `details` text; an order with it is taxed for the store address |
 | GET, POST | `/shipping/zones` | Admin | Lists zones, highest priority first; creates one (`name`, `countries`, optional `regions`, `priority`) |
 | PATCH, DELETE | `/shipping/zones/{id}` | Admin | Updates a zone; deletes it with its rates |
 | GET, POST | `/shipping/zones/{id}/rates` | Admin | Lists one zone's rates; creates a rate in it |
@@ -356,7 +358,7 @@ Order summary for the checkout Review step.
 
 | Method | Route | Access | What it does |
 |---|---|---|---|
-| POST | `/review/summary` | Public | Builds and returns a full order preview for the current cart plus in-progress checkout selections |
+| POST | `/review/summary` | Public | Builds and returns a full order preview for the current cart plus in-progress checkout selections. `display` is null unless the cart display (Settings → Tax → Display) differs from how prices are entered; then it holds `inclusive`, `items` (cart item id => line amount), `subtotal`, `shipping_cost`, `tax_amount` (0 when inclusive), `tax_lines` and `tax_included` to show instead |
 
 ## Confirmation
 

@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Loads the small fixes a particular theme needs, and nothing when any other theme is active. A fix is a
  * `templates/compat/{theme}.php` file (hooks and filters) and/or a `templates/compat/{theme}.css` file, both optional,
- * matched against the parent theme's folder name so child themes get their parent's fixes.
+ * matched against the active theme's folder name, then its parent's, so a child theme inherits its parent's fixes.
  *
  * These only ever nudge layout - the design still comes from the theme itself.
  *
@@ -21,30 +21,36 @@ defined( 'ABSPATH' ) || exit;
 class ThemeCompat {
 
 	/**
-	 * Handle of the stylesheet a theme's CSS is enqueued under.
+	 * The storefront stylesheet a theme's CSS is attached to.
 	 */
-	const STYLE_HANDLE = 'vulocart-theme-compat';
+	const STYLE_HANDLE = 'vulocart-storefront';
 
 	/**
 	 * Constructor.
 	 */
 	public function __construct() {
-		add_action( 'after_setup_theme', array( $this, 'load' ), 20 );
+		// VuloCart builds its classes on `init`, after the theme is set up, so the theme is known by now.
+		if ( did_action( 'after_setup_theme' ) ) {
+			$this->load();
+		} else {
+			add_action( 'after_setup_theme', array( $this, 'load' ), 20 );
+		}
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
 	}
 
 	/**
-	 * The theme names a fix may exist for, parent first.
+	 * The theme names a fix may exist for, most specific first: the active theme, then its parent - so a child theme
+	 * with no file of its own still gets its parent's fixes, and one with its own file wins.
 	 *
 	 * @return string[]
 	 */
 	public static function slugs() {
-		$slugs = array_unique( array_filter( array( get_template(), get_stylesheet() ) ) );
+		$slugs = array_unique( array_filter( array( get_stylesheet(), get_template() ) ) );
 
 		/**
 		 * Filters the theme names a compatibility file is looked up under.
 		 *
-		 * @param string[] $slugs Theme folder names, parent first.
+		 * @param string[] $slugs Theme folder names, most specific first.
 		 */
 		return array_map( 'sanitize_key', (array) apply_filters( 'vulocart_theme_compat_slugs', $slugs ) );
 	}
@@ -81,22 +87,24 @@ class ThemeCompat {
 	}
 
 	/**
-	 * Enqueues the active theme's CSS fixes, after the storefront stylesheet so they can correct it.
+	 * Attaches the active theme's CSS fixes to the storefront stylesheet, so they print directly after it and only on
+	 * the pages that load it. A separate enqueue would be too late: the blocks enqueue their stylesheet while they
+	 * render, which under a classic theme is after `wp_enqueue_scripts` has run.
 	 *
 	 * @return void
 	 */
 	public function enqueue() {
 		$file = self::file( 'css' );
 
-		if ( ! $file || ! wp_style_is( 'vulocart-storefront', 'enqueued' ) ) {
+		if ( ! $file || ! wp_style_is( self::STYLE_HANDLE, 'registered' ) ) {
 			return;
 		}
 
-		wp_enqueue_style(
-			self::STYLE_HANDLE,
-			\VuloCart()->plugin_url . 'templates/compat/' . basename( $file ),
-			array( 'vulocart-storefront' ),
-			(string) filemtime( $file )
-		);
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a plugin file, not a remote one.
+		$css = (string) file_get_contents( $file );
+
+		if ( '' !== $css ) {
+			wp_add_inline_style( self::STYLE_HANDLE, $css );
+		}
 	}
 }

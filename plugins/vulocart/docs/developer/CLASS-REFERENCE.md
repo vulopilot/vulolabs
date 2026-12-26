@@ -65,6 +65,7 @@ This page is edited by hand: descriptions repeat the class docblock. Change it i
 | `VuloCart\Notifications\Html` | `classes/Notifications/Html.php` | Text of an email to HTML and back |
 | `VuloCart\Notifications\Mailer` | `classes/Notifications/Mailer.php` | Sends every email of Free and Pro: to a customer with `send()`, through VuloMail's words and the `vulocart_email` filter; to the store with `to_store()` |
 | `VuloCart\Notifications\OrderEmails` | `classes/Notifications/OrderEmails.php` | Sends the order emails: a confirmation when an order is created, and a status update when its payment or fulfillment status changes |
+| `VuloCart\Notifications\StoreEmails` | `classes/Notifications/StoreEmails.php` | Emails the store (Settings → Integrations → Emails to you): each new order once placed, and a product or variant dropping to low stock or selling out |
 | `VuloCart\Privacy` | `classes/Privacy.php` | Registers VuloCart's personal data exporters (customer, addresses, reviews, downloads; orders in pages of 50) and eraser with Tools → Export/Erase Personal Data, and suggests privacy policy text. Orders are kept unless `vulocart_privacy_erase_order_data` is true |
 | `VuloCart\RestAPI\Controllers\Attributes` | `classes/RestAPI/Controllers/Attributes.php` | Backs the Products menu's "Attributes" admin page (`src/pages/Attributes/`) |
 | `VuloCart\RestAPI\Controllers\Checkout` | `classes/RestAPI/Controllers/Checkout.php` | VuloCart Checkout REST controller - the Checkout Engine's own routes |

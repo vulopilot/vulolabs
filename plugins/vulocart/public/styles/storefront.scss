@@ -21,11 +21,16 @@
 	--vc-muted: color-mix(in srgb, currentColor 62%, transparent);
 	--vc-accent: var(--wp--preset--color--contrast, currentColor);
 	--vc-on-accent: var(--wp--preset--color--base, Canvas);
+	--vc-ink: var(--wp--preset--color--contrast, currentColor); /* full-strength text inside muted text */
+	--vc-surface: var(--wp--preset--color--base, Canvas); /* the page background, for cards that sit on it */
 
 	/* Typography: body text and controls take the theme's own size at that spot; smaller steps are its presets */
 	--vc-text-base: 1em;
 	--vc-text-sm: var(--wp--preset--font-size--small, 0.875em);
 	--vc-text-xs: var(--wp--preset--font-size--x-small, 0.8125em);
+	--vc-text-lg: var(--wp--preset--font-size--large, 1.25rem);
+	--vc-text-xl: var(--wp--preset--font-size--x-large, 2rem);
+	--vc-text-2xl: var(--wp--preset--font-size--xx-large, 2.5rem);
 	--vc-weight-medium: var(--wp--custom--font-weight--medium, 600);
 	--vc-weight-bold: var(--wp--custom--font-weight--bold, 700);
 	--vc-leading: var(--wp--custom--line-height--body, 1.5);
@@ -35,10 +40,17 @@
 	--vc-content-width: var(--wp--style--global--content-size, 40rem);
 	--vc-wide-width: var(--wp--style--global--wide-size, 72rem);
 
-	/* Status: the theme's colour when it names one, else a neutral that keeps its contrast against light text */
-	--vc-sale: var(--wp--preset--color--sale, var(--wp--preset--color--vivid-red, #b3261e));
-	--vc-success: var(--wp--preset--color--success, var(--wp--preset--color--vivid-green-cyan, #0f7b3d));
-	--vc-error: var(--wp--preset--color--error, var(--wp--preset--color--vivid-red, #b3261e));
+	/*
+	 * Status colours: a theme's own `sale` / `success` / `error` palette slug when it names one - only those say what
+	 * the colour means. Core's default `vivid-*` slugs are deliberately not used: every theme inherits them whether it
+	 * meant to or not, and `vivid-green-cyan` is too light to carry white text. Without a named slug the fallback is a
+	 * neutral that keeps AA contrast against light text in any theme.
+	 */
+	--vc-sale: var(--wp--preset--color--sale, #b3261e);
+	--vc-success: var(--wp--preset--color--success, #0f7b3d);
+	--vc-error: var(--wp--preset--color--error, #b3261e);
+	--vc-warning: var(--wp--preset--color--warning, #a15c07);
+	--vc-star: var(--wp--preset--color--luminous-vivid-amber, #f59e0b); /* stars are decorative, so core's amber is fine */
 
 	container-type: inline-size;
 }
@@ -47,9 +59,47 @@
  * Classic themes have no block layout to inherit the measure from, so the shop takes the theme's wide width itself.
  * Block themes never get this class - their template's layout already constrains the block.
  */
-.vulocart-collection.vulocart-classic {
+.vulocart-collection.vulocart-classic,
+.vulocart-product-details.vulocart-classic {
 	max-width: var(--vc-wide-width);
 	margin-inline: auto;
+}
+
+/* A classic theme left with an empty page heading on a product page (VuloCart blanks its title there). */
+.vulocart-product-view :is(.entry-title, .page-title):empty {
+	display: none;
+}
+
+/*
+ * Spacing inside the storefront is its own flex and grid gaps - layout, so it is pinned here at two-class strength.
+ * A theme's content typography (Astra's `.entry-content ul { padding-left: 20px; margin: revert }` and
+ * `.entry-content p { margin-bottom: 1.6em }`, for one) outranks a single class and would otherwise indent the grid
+ * and push the product info apart. Only what the rules below already set to zero is pinned.
+ */
+:is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) :is(
+		.vulocart-product-template,
+		.vulocart-trust,
+		.vulocart-breadcrumbs ol,
+		.vulocart-reviews__bars
+	) {
+	margin: 0;
+	padding: 0;
+}
+
+:is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) .vulocart-gallery__thumbs {
+	margin-inline: 0;
+	padding: 0;
+}
+
+:is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) .vulocart-reviews__list {
+	margin-inline: 0;
+	padding: 0;
+}
+
+:is(.vulocart-collection, .vulocart-product-details, .vulocart-related, .vulocart-recent) .vulocart-product > :is(p, h1, h2, h3, h4, h5, h6),
+.vulocart-product-details :is(.vulocart-details-info, .vulocart-buybox) > :is(p, h1, h2, h3, h4, h5, h6),
+.vulocart-product-details :is(.vulocart-purchase, .vulocart-stock-block) > :is(p, fieldset) {
+	margin-block: 0;
 }
 
 .vulocart-collection {
@@ -96,24 +146,29 @@
 	opacity: 0.55;
 }
 
+/* Layout only: the fields' look sits in the zero-specificity block below, so the theme's own input design wins. */
 .vulocart-filters input[type='search'],
 .vulocart-filters select {
 	box-sizing: border-box;
 	width: 100%;
-	height: 2.75rem;
+	min-height: 2.75rem;
 	margin: 0;
+}
+
+/* The default field, at zero specificity - overridden by whatever the theme styles its inputs with. */
+:where(.vulocart-filters input[type='search'], .vulocart-filters select) {
+	line-height: 1.2;
 	border: 1px solid transparent;
 	border-radius: var(--vc-radius);
 	background-color: var(--wp--preset--color--base, Canvas);
 	color: inherit;
 	font: inherit;
 	font-size: var(--vc-text-base);
-	line-height: 1.2;
 	transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .vulocart-filters input[type='search'] {
-	padding: 0 1rem 0 2.75rem;
+	padding-inline: 2.75rem 1rem; /* room for the search icon */
 	-webkit-appearance: none;
 	appearance: none;
 }
@@ -124,13 +179,12 @@
 }
 
 .vulocart-filters select {
-	padding: 0 2.25rem 0 1rem;
+	padding-inline: 1rem 2.25rem; /* room for the arrow */
 	cursor: pointer;
 	text-overflow: ellipsis;
 }
 
-.vulocart-filters input[type='search']:hover,
-.vulocart-filters select:hover {
+:where(.vulocart-filters input[type='search']:hover, .vulocart-filters select:hover) {
 	border-color: var(--vc-line);
 }
 
@@ -275,26 +329,26 @@
 	backdrop-filter: blur(6px);
 }
 
-.wp-block-vulocart-product-title {
+.vulocart-product .wp-block-vulocart-product-title {
 	font-size: var(--vc-text-base);
 	font-weight: var(--vc-weight-medium);
 	line-height: var(--vc-leading-tight);
 	text-wrap: balance;
 }
 
-.wp-block-vulocart-product-title a {
+.vulocart-product .wp-block-vulocart-product-title a {
 	color: inherit;
 	text-decoration: none;
 }
 
-.wp-block-vulocart-product-title a:hover,
-.wp-block-vulocart-product-title a:focus-visible {
+.vulocart-product .wp-block-vulocart-product-title a:hover,
+.vulocart-product .wp-block-vulocart-product-title a:focus-visible {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 }
 
 /* Make the whole card clickable through the title's link. */
-.wp-block-vulocart-product-title a::after {
+.vulocart-product .wp-block-vulocart-product-title a::after {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -346,13 +400,26 @@
 	padding-block-start: 0.375rem;
 }
 
+/* Layout only: everything that paints the button is in the zero-specificity block below. */
 .vulocart-add .vulocart-add__button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 0.5rem;
 	box-sizing: border-box;
-	min-height: 2.75rem;
+	min-height: 2.75rem; /* a comfortable touch target */
+	text-align: center;
+	cursor: pointer;
+}
+
+/*
+ * The default button, at zero specificity, so any rule a theme writes for its buttons wins. A theme with a theme.json
+ * gets a whole button design from WordPress's global styles (`.wp-element-button`), so there the defaults step aside
+ * completely (`body.vulocart-theme-buttons`, set in PHP) - otherwise a property the theme leaves to the browser, such
+ * as square corners, would come out rounded here. Only a theme with no button design of its own gets these.
+ */
+:where(body:not(.vulocart-theme-buttons) .vulocart-add .vulocart-add__button) {
+	line-height: 1.2;
 	padding: 0.5rem 1.25rem;
 	border: 1px solid var(--vc-line);
 	border-radius: var(--vc-radius);
@@ -360,10 +427,7 @@
 	color: inherit;
 	font-size: var(--vc-text-base);
 	font-weight: var(--vc-weight-medium);
-	line-height: 1.2;
-	text-align: center;
 	text-decoration: none;
-	cursor: pointer;
 	transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
 }
 
@@ -371,8 +435,10 @@
 	width: 100%;
 }
 
-.vulocart-add .vulocart-add__button:hover:not(.is-disabled, .is-added),
-.vulocart-add .vulocart-add__button:focus-visible:not(.is-disabled, .is-added) {
+:where(
+		body:not(.vulocart-theme-buttons) .vulocart-add .vulocart-add__button:hover:not(.is-disabled, .is-added),
+		body:not(.vulocart-theme-buttons) .vulocart-add .vulocart-add__button:focus-visible:not(.is-disabled, .is-added)
+	) {
 	border-color: transparent;
 	background: var(--vc-accent);
 	color: var(--vc-on-accent);
@@ -571,9 +637,6 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 
 .vulocart-product-details {
 	margin-block: 1.5rem 4rem;
-	/* A shop reads best at 16px whatever the theme's body size is. */
-	font-size: 1rem;
-	line-height: 1.6;
 }
 
 .vulocart-product-details > * + * {
@@ -587,7 +650,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	gap: 0.25rem 0;
 	margin: 0;
 	padding: 0;
-	font-size: 0.8125rem;
+	font-size: var(--vc-text-xs);
 	list-style: none;
 	color: var(--vc-muted, inherit);
 }
@@ -610,8 +673,8 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 }
 
 .vulocart-breadcrumbs [aria-current='page'] {
-	color: var(--wp--preset--color--contrast, currentColor);
-	font-weight: 500;
+	color: var(--vc-ink);
+	font-weight: var(--vc-weight-medium);
 }
 
 .vulocart-details-columns {
@@ -631,25 +694,14 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	margin-block-start: 1rem;
 }
 
+/* The product's h1 is the theme's own heading - size, weight, line height and family all come from it. */
 .vulocart-details-info .wp-block-vulocart-product-title {
 	margin-block-end: 0;
-	font-size: clamp(1.75rem, 1.2rem + 1.6cqi, 2.5rem);
-	font-weight: 700;
-	line-height: 1.15;
-	letter-spacing: -0.02em;
-}
-
-.vulocart-details-info .vulocart-price {
-	font-size: 1.5rem;
-}
-
-.vulocart-details-info .vulocart-price del {
-	font-size: 1rem;
 }
 
 .vulocart-details-info .vulocart-summary {
-	font-size: 1rem;
-	line-height: 1.65;
+	font-size: var(--vc-text-base);
+	line-height: inherit;
 }
 
 /* Gallery */
@@ -716,7 +768,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 }
 
 .vulocart-gallery__thumb.is-active {
-	box-shadow: 0 0 0 2px var(--wp--preset--color--contrast, currentColor);
+	box-shadow: 0 0 0 2px var(--vc-accent);
 }
 
 /* Purchase */
@@ -740,8 +792,8 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;
-	font-size: 0.875rem;
-	font-weight: 500;
+	font-size: var(--vc-text-sm);
+	font-weight: var(--vc-weight-medium);
 }
 
 .vulocart-stock::before {
@@ -749,15 +801,15 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	width: 0.5rem;
 	height: 0.5rem;
 	border-radius: 50%;
-	background: var(--wp--preset--color--vivid-green-cyan, #16a34a);
+	background: var(--vc-success);
 }
 
 .vulocart-stock.is-low::before {
-	background: var(--wp--preset--color--luminous-vivid-amber, #f59e0b);
+	background: var(--vc-warning);
 }
 
 .vulocart-stock.is-out::before {
-	background: var(--wp--preset--color--vivid-red, #dc2626);
+	background: var(--vc-error);
 }
 
 .vulocart-price-options {
@@ -781,7 +833,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 }
 
 .vulocart-price-option:has(input:checked) {
-	border-color: var(--wp--preset--color--contrast, currentColor);
+	border-color: var(--vc-accent);
 	background: var(--vc-soft);
 }
 
@@ -792,7 +844,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 
 .vulocart-price-option input {
 	margin: 0;
-	accent-color: var(--wp--preset--color--contrast, currentColor);
+	accent-color: var(--vc-accent);
 }
 
 .vulocart-price-option__name {
@@ -804,18 +856,18 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 
 .vulocart-price-option small {
 	color: var(--vc-muted);
-	font-size: 0.8125rem;
+	font-size: var(--vc-text-xs);
 }
 
 .vulocart-price-option__amount {
-	font-weight: 700;
+	font-weight: var(--vc-weight-bold);
 	font-variant-numeric: tabular-nums;
 }
 
 .vulocart-price-option__amount del {
 	margin-inline-end: 0.25rem;
 	color: var(--vc-muted);
-	font-weight: 400;
+	font-weight: normal;
 }
 
 .vulocart-purchase__row {
@@ -833,15 +885,21 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 .vulocart-purchase__row .vulocart-add__button {
 	width: 100%;
 	min-height: 3rem;
-	border-color: transparent;
-	background: var(--wp--preset--color--contrast, currentColor);
-	color: var(--wp--preset--color--base, Canvas);
 }
 
-.vulocart-purchase__row .vulocart-add .vulocart-add__button:hover:not(.is-disabled, .is-added),
-.vulocart-purchase__row .vulocart-add .vulocart-add__button:focus-visible:not(.is-disabled, .is-added) {
-	background: color-mix(in srgb, var(--wp--preset--color--contrast, currentColor) 82%, transparent);
-	color: var(--wp--preset--color--base, Canvas);
+/* The product page's button is the primary one: filled by default, the theme's own button wherever it has one. */
+:where(body:not(.vulocart-theme-buttons) .vulocart-purchase__row .vulocart-add__button) {
+	border-color: transparent;
+	background: var(--vc-accent);
+	color: var(--vc-on-accent);
+}
+
+:where(
+		body:not(.vulocart-theme-buttons) .vulocart-purchase__row .vulocart-add .vulocart-add__button:hover:not(.is-disabled, .is-added),
+		body:not(.vulocart-theme-buttons) .vulocart-purchase__row .vulocart-add .vulocart-add__button:focus-visible:not(.is-disabled, .is-added)
+	) {
+	background: color-mix(in srgb, var(--vc-accent) 82%, transparent);
+	color: var(--vc-on-accent);
 }
 
 .vulocart-qty {
@@ -903,7 +961,6 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	flex-wrap: wrap;
 	gap: 0.25rem 1.5rem;
 	margin: 0;
-	font-size: 0.8125rem;
 	color: var(--vc-muted);
 }
 
@@ -918,28 +975,22 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 
 .vulocart-facts dd {
 	margin: 0;
-	color: var(--wp--preset--color--contrast, currentColor);
+	color: var(--vc-ink);
 }
 
 .vulocart-section > h2 {
 	margin: 0 0 1rem;
-	font-size: 1.25rem;
-	font-weight: 700;
-	letter-spacing: -0.01em;
+	font-size: var(--vc-text-lg);
 }
 
 .vulocart-prose > :first-child {
 	margin-block-start: 0;
 }
 
-.vulocart-prose p {
-	line-height: 1.7;
-}
-
 .vulocart-spec-table {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 0.9375rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-spec-table th,
@@ -954,7 +1005,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	width: 40%;
 	padding-inline-end: 1rem;
 	color: var(--vc-muted);
-	font-weight: 500;
+	font-weight: var(--vc-weight-medium);
 }
 
 .vulocart-faqs details {
@@ -967,7 +1018,7 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 	justify-content: space-between;
 	gap: 1rem;
 	padding: 0.875rem 0;
-	font-weight: 600;
+	font-weight: var(--vc-weight-medium);
 	cursor: pointer;
 	list-style: none;
 }
@@ -991,7 +1042,6 @@ body:has(.vulocart-product-details) .wp-block-post-title {
 .vulocart-faqs details p {
 	margin: 0 0 1rem;
 	color: var(--vc-muted);
-	line-height: 1.65;
 }
 
 /* ====================== Cart ====================== */
@@ -1340,16 +1390,20 @@ a.vulocart-cart-item__title:hover {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 3rem;
-	border: 0;
-	border-radius: var(--vc-radius);
-	background: var(--wp--preset--color--contrast, currentColor);
-	color: var(--wp--preset--color--base, Canvas);
-	font-weight: 600;
 	cursor: pointer;
 }
 
-.vulocart-buy__button:hover {
-	background: color-mix(in srgb, var(--wp--preset--color--contrast, currentColor) 82%, transparent);
+/* The default "Buy now", at zero specificity: the theme's own button design wins. */
+:where(body:not(.vulocart-theme-buttons) .vulocart-buy__button) {
+	border: 0;
+	border-radius: var(--vc-radius);
+	background: var(--vc-accent);
+	color: var(--vc-on-accent);
+	font-weight: var(--vc-weight-medium);
+}
+
+:where(body:not(.vulocart-theme-buttons) .vulocart-buy__button:hover) {
+	background: color-mix(in srgb, var(--vc-accent) 82%, transparent);
 }
 
 .vulocart-buy__button.is-loading {
@@ -1369,7 +1423,7 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-gallery__stage {
-	background: var(--wp--preset--color--base, #fff);
+	background: var(--vc-surface);
 	box-shadow: 0 0 0 1px var(--vc-line), 0 12px 32px -18px rgb(0 0 0 / 0.25);
 }
 
@@ -1382,7 +1436,7 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-gallery__thumb {
-	background: var(--wp--preset--color--base, #fff);
+	background: var(--vc-surface);
 }
 
 .vulocart-badge {
@@ -1403,12 +1457,8 @@ a.vulocart-cart-item__title:hover {
 .vulocart-details-info .vulocart-price {
 	align-items: baseline;
 	gap: 0.25rem 0.75rem;
-	font-size: 2rem;
-	line-height: 1.1;
-}
-
-.vulocart-details-info .vulocart-price ins {
-	letter-spacing: -0.02em;
+	font-size: var(--vc-text-xl);
+	line-height: var(--vc-leading-tight);
 }
 
 .vulocart-details-info .vulocart-price:has(del) ins {
@@ -1416,12 +1466,11 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-details-info .vulocart-price del {
-	font-size: 1.125rem;
+	font-size: 0.5625em; /* of the large price beside it */
 }
 
 .vulocart-details-info .vulocart-summary {
 	color: color-mix(in srgb, currentColor 78%, transparent);
-	font-size: 1.0625rem;
 }
 
 /* The buy box: everything needed to buy, in one card. */
@@ -1441,26 +1490,29 @@ a.vulocart-cart-item__title:hover {
 	border-radius: var(--vc-radius);
 	background: color-mix(in srgb, var(--vc-sale) 12%, transparent);
 	color: var(--vc-sale);
-	font-size: 0.8125rem;
-	font-weight: 600;
+	font-size: var(--vc-text-xs);
+	font-weight: var(--vc-weight-medium);
 }
 
 .vulocart-purchase__row .vulocart-add__button {
 	min-height: 3.25rem;
+}
+
+:where(body:not(.vulocart-theme-buttons) .vulocart-purchase__row .vulocart-add__button) {
 	border-radius: var(--vc-radius);
-	font-size: 1rem;
-	font-weight: 700;
+	font-size: var(--vc-text-base);
+	font-weight: var(--vc-weight-bold);
 	box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.5);
 	transition: transform 0.15s var(--vc-ease, ease), box-shadow 0.15s;
 }
 
-.vulocart-purchase__row .vulocart-add__button:hover:not(.is-disabled) {
+:where(body:not(.vulocart-theme-buttons) .vulocart-purchase__row .vulocart-add__button:hover:not(.is-disabled)) {
 	transform: translateY(-1px);
 }
 
 .vulocart-qty {
 	height: 3.25rem;
-	background: var(--wp--preset--color--base, #fff);
+	background: var(--vc-surface);
 }
 
 /* Reassurance under the button. */
@@ -1470,7 +1522,7 @@ a.vulocart-cart-item__title:hover {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-trust li {
@@ -1483,7 +1535,7 @@ a.vulocart-cart-item__title:hover {
 .vulocart-trust svg {
 	flex: none;
 	margin-top: 0.15rem;
-	color: var(--wp--preset--color--vivid-green-cyan, #16a34a);
+	color: var(--vc-success);
 }
 
 /* Product facts as a tidy list. */
@@ -1493,7 +1545,7 @@ a.vulocart-cart-item__title:hover {
 	margin: 0;
 	padding-top: 0.875rem;
 	border-top: 1px solid var(--vc-line);
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-facts > div {
@@ -1509,19 +1561,19 @@ a.vulocart-cart-item__title:hover {
 
 .vulocart-facts dd {
 	margin: 0;
-	font-weight: 500;
+	font-weight: var(--vc-weight-medium);
 }
 
 .vulocart-passport-card {
-	border-color: color-mix(in srgb, var(--wp--preset--color--vivid-green-cyan, #16a34a) 45%, transparent);
-	background: color-mix(in srgb, var(--wp--preset--color--vivid-green-cyan, #16a34a) 6%, transparent);
+	border-color: color-mix(in srgb, var(--vc-success) 45%, transparent);
+	background: color-mix(in srgb, var(--vc-success) 6%, transparent);
 }
 
 .vulocart-passport-link {
 	display: inline-block;
 	margin-top: 0.875rem;
-	font-size: 0.875rem;
-	font-weight: 600;
+	font-size: var(--vc-text-sm);
+	font-weight: var(--vc-weight-medium);
 }
 
 @media (max-width: 781px) {
@@ -1532,7 +1584,7 @@ a.vulocart-cart-item__title:hover {
 		z-index: 5;
 		padding: 0.625rem;
 		border-radius: var(--vc-radius);
-		background: Canvas;
+		background: var(--vc-surface);
 		box-shadow: 0 8px 28px -8px rgb(0 0 0 / 0.35);
 	}
 }
@@ -1572,7 +1624,7 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-description-part .is-side > h2 {
-	font-size: 1.0625rem;
+	font-size: var(--vc-text-base);
 }
 
 .vulocart-description-part .is-side .vulocart-spec-table th {
@@ -1603,7 +1655,6 @@ a.vulocart-cart-item__title:hover {
 
 /* Stars: five outlines filled to the --vc-rating share, in the theme's accent where it has one. */
 .vulocart-stars {
-	--vc-star: var(--wp--preset--color--luminous-vivid-amber, #f59e0b);
 	display: inline-block;
 	font-size: 1.05em;
 	line-height: 1;
@@ -1625,7 +1676,7 @@ a.vulocart-cart-item__title:hover {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.4rem;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-rating a {
@@ -1663,7 +1714,7 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-reviews__average strong {
-	font-size: 2.5rem;
+	font-size: var(--vc-text-2xl);
 	line-height: 1;
 }
 
@@ -1680,7 +1731,7 @@ a.vulocart-cart-item__title:hover {
 	grid-template-columns: 4rem 1fr 2rem;
 	gap: 0.75rem;
 	align-items: center;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-reviews__bar {
@@ -1693,7 +1744,7 @@ a.vulocart-cart-item__title:hover {
 .vulocart-reviews__bar > span {
 	display: block;
 	height: 100%;
-	background: var(--wp--preset--color--luminous-vivid-amber, #f59e0b);
+	background: var(--vc-star);
 }
 
 .vulocart-reviews__list {
@@ -1728,7 +1779,7 @@ a.vulocart-cart-item__title:hover {
 .vulocart-review-form form {
 	display: grid;
 	gap: 0.75rem;
-	max-width: 36rem;
+	max-width: var(--vc-content-width);
 	margin-top: 1rem;
 }
 
@@ -1739,13 +1790,18 @@ a.vulocart-cart-item__title:hover {
 .vulocart-review-form label {
 	display: grid;
 	gap: 0.25rem;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-review-form input[type="text"],
 .vulocart-review-form input[type="email"],
 .vulocart-review-form textarea {
+	box-sizing: border-box;
 	width: 100%;
+}
+
+/* The default fields, at zero specificity: the theme's own input design wins. */
+:where(.vulocart-review-form input[type="text"], .vulocart-review-form input[type="email"], .vulocart-review-form textarea) {
 	padding: 0.6rem 0.75rem;
 	border: 1px solid var(--vc-line);
 	border-radius: var(--vc-radius);
@@ -1769,7 +1825,7 @@ a.vulocart-cart-item__title:hover {
 	width: 100%;
 	margin-bottom: 0.25rem;
 	padding: 0;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-review-form__rating input {
@@ -1791,7 +1847,7 @@ a.vulocart-cart-item__title:hover {
 .vulocart-review-form__rating input:checked ~ label,
 .vulocart-review-form__rating label:hover,
 .vulocart-review-form__rating label:hover ~ label {
-	color: var(--wp--preset--color--luminous-vivid-amber, #f59e0b);
+	color: var(--vc-star);
 }
 
 .vulocart-review-form__rating input:focus-visible + label {
@@ -1805,7 +1861,7 @@ a.vulocart-cart-item__title:hover {
 }
 
 .vulocart-review-form__status.is-success {
-	color: var(--wp--preset--color--vivid-green-cyan, #16a34a);
+	color: var(--vc-success);
 }
 
 @media (max-width: 600px) {
@@ -1830,7 +1886,7 @@ a.vulocart-cart-item__title:hover {
 	align-items: center;
 	gap: 0.5rem 0.9rem;
 	margin-block-start: 1rem;
-	font-size: 0.875rem;
+	font-size: var(--vc-text-sm);
 }
 
 .vulocart-share__label {
@@ -1855,7 +1911,7 @@ a.vulocart-cart-item__title:hover {
 	align-items: center;
 	gap: 0.4rem;
 	margin-block-start: 0.5rem;
-	font-size: 0.8125rem;
+	font-size: var(--vc-text-xs);
 	color: var(--vc-muted);
 	cursor: pointer;
 }
@@ -1903,7 +1959,7 @@ a.vulocart-cart-item__title:hover {
 
 .vulocart-compare__table thead a {
 	color: inherit;
-	font-weight: 600;
+	font-weight: var(--vc-weight-medium);
 	text-decoration: none;
 }
 

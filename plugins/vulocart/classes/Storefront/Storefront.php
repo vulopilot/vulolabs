@@ -140,6 +140,8 @@ class Storefront {
 		}
 
 		add_filter( 'render_block_core/post-title', array( $this, 'hide_title_on_product' ), 10, 1 );
+		add_filter( 'the_title', array( $this, 'hide_classic_title_on_product' ), 10, 2 );
+		add_filter( 'body_class', array( $this, 'product_view_body_class' ) );
 		$this->register_patterns();
 		$this->register_template();
 	}
@@ -152,7 +154,69 @@ class Storefront {
 	 * @return string
 	 */
 	public function hide_title_on_product( $html ) {
-		return is_singular() && '' !== $this->param( 'product' ) && $this->page_has_details() ? '' : $html;
+		return $this->is_product_view() ? '' : $html;
+	}
+
+	/**
+	 * The same for a classic theme, which prints the page title itself rather than through the Post Title block:
+	 * only the main loop's title of the page being viewed, so menus, widgets and the document title keep theirs.
+	 *
+	 * @param string $title   The post title.
+	 * @param int    $post_id The post ID.
+	 * @return string
+	 */
+	public function hide_classic_title_on_product( $title, $post_id = 0 ) {
+		if ( wp_is_block_theme() || ! in_the_loop() || ! is_main_query() || (int) $post_id !== get_queried_object_id() ) {
+			return $title;
+		}
+
+		return $this->is_product_view() ? '' : $title;
+	}
+
+	/**
+	 * Body classes: a product page (so a theme or a compat file can tell it from the shop it lives on), and whether the
+	 * theme's own buttons replace the storefront's defaults.
+	 *
+	 * @param string[] $classes Body classes.
+	 * @return string[]
+	 */
+	public function product_view_body_class( $classes ) {
+		if ( $this->is_product_view() ) {
+			$classes[] = 'vulocart-product-view';
+		}
+
+		if ( self::theme_styles_buttons() ) {
+			$classes[] = 'vulocart-theme-buttons';
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * Whether the active theme gives `.wp-element-button` a whole design of its own: true for any theme with a
+	 * theme.json, whose button element WordPress prints in its global styles. The storefront's own button defaults
+	 * then step aside entirely (see public/styles/storefront.scss).
+	 *
+	 * @return bool
+	 */
+	public static function theme_styles_buttons() {
+		$styled = function_exists( 'wp_theme_has_theme_json' ) && wp_theme_has_theme_json();
+
+		/**
+		 * Filters whether the theme's own button design replaces the storefront's default buttons.
+		 *
+		 * @param bool $styled Whether the active theme has a theme.json.
+		 */
+		return (bool) apply_filters( 'vulocart_theme_styles_buttons', $styled );
+	}
+
+	/**
+	 * Whether this request shows a single product: a page holding the product details block, with a product chosen.
+	 *
+	 * @return bool
+	 */
+	public function is_product_view() {
+		return is_singular() && '' !== $this->param( 'product' ) && $this->page_has_details();
 	}
 
 	/**
@@ -383,8 +447,8 @@ class Storefront {
 	}
 
 	/**
-	 * The extra class the shop gets under a classic theme. A block theme constrains the shop through its template's
-	 * layout; a classic theme has no layout to inherit, so the grid takes the theme's own wide measure from CSS.
+	 * The extra class the shop and product page get under a classic theme. A block theme constrains them through its
+	 * template's layout; a classic theme has no layout to inherit, so they take the theme's own wide measure from CSS.
 	 *
 	 * @return string Class name, or '' for none.
 	 */
@@ -716,7 +780,8 @@ class Storefront {
 
 		$base    = $this->base_url();
 		$product = \VuloCart()->product_service->get_product( $id );
-		$wrapper = get_block_wrapper_attributes( array( 'class' => 'vulocart-product-details' ) ) . ' data-product-id="' . (int) $id . '"';
+		$classic = self::classic_class();
+		$wrapper = get_block_wrapper_attributes( array( 'class' => 'vulocart-product-details' . ( $classic ? ' ' . $classic : '' ) ) ) . ' data-product-id="' . (int) $id . '"';
 
 		if ( ! $product || ( 'published' !== $product->status && ! current_user_can( 'manage_options' ) ) ) {
 			return sprintf(
@@ -901,7 +966,7 @@ class Storefront {
 	 * @param string $class  Extra class names.
 	 * @return string
 	 */
-	private static function stars( $rating, $class = '' ) {
+	public static function stars( $rating, $class = '' ) {
 		$rating = max( 0, min( 5, (float) $rating ) );
 
 		return sprintf(
@@ -983,81 +1048,17 @@ class Storefront {
 			)
 		);
 
-		ob_start();
-		?>
-		<section <?php echo get_block_wrapper_attributes( array( 'class' => 'vulocart-reviews vulocart-section', 'id' => 'vulocart-reviews' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by core. ?>>
-			<h2><?php echo esc_html( $heading ); ?></h2>
-
-			<?php if ( $summary['count'] ) : ?>
-				<div class="vulocart-reviews__summary">
-					<div class="vulocart-reviews__average">
-						<strong><?php echo esc_html( number_format_i18n( $summary['average'], 1 ) ); ?></strong>
-						<?php echo self::stars( $summary['average'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in stars(). ?>
-						<span class="vulocart-muted">
-							<?php
-							/* translators: %s: number of reviews. */
-							echo esc_html( sprintf( _n( 'Based on %s review', 'Based on %s reviews', $summary['count'], 'vulocart' ), number_format_i18n( $summary['count'] ) ) );
-							?>
-						</span>
-					</div>
-					<ul class="vulocart-reviews__bars">
-						<?php foreach ( $summary['counts'] as $stars => $total ) : ?>
-							<li>
-								<span><?php echo esc_html( sprintf( /* translators: %d: number of stars. */ __( '%d star', 'vulocart' ), $stars ) ); ?></span>
-								<span class="vulocart-reviews__bar"><span style="width:<?php echo esc_attr( (string) round( $total / $summary['count'] * 100 ) ); ?>%"></span></span>
-								<span class="vulocart-muted"><?php echo esc_html( number_format_i18n( $total ) ); ?></span>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				</div>
-
-				<ul class="vulocart-reviews__list">
-					<?php foreach ( $result['data'] as $review ) : ?>
-						<li class="vulocart-review">
-							<?php echo self::stars( $review->rating ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in stars(). ?>
-							<?php if ( $review->title ) : ?>
-								<h3><?php echo esc_html( $review->title ); ?></h3>
-							<?php endif; ?>
-							<?php if ( $review->content ) : ?>
-								<p><?php echo esc_html( $review->content ); ?></p>
-							<?php endif; ?>
-							<p class="vulocart-muted">
-								<?php
-								$when = $review->created_at ? mysql2date( get_option( 'date_format' ), $review->created_at ) : '';
-								echo esc_html( trim( ( $review->customer_name ? $review->customer_name : __( 'Customer', 'vulocart' ) ) . ( $when ? ' · ' . $when : '' ) ) );
-								?>
-							</p>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			<?php else : ?>
-				<p class="vulocart-muted"><?php esc_html_e( 'There are no reviews yet. Be the first to share what you think.', 'vulocart' ); ?></p>
-			<?php endif; ?>
-
-			<?php if ( $show_form ) : ?>
-				<details class="vulocart-review-form">
-					<summary class="wp-element-button"><?php esc_html_e( 'Write a review', 'vulocart' ); ?></summary>
-					<form data-vulocart-review data-product-id="<?php echo esc_attr( (string) $id ); ?>">
-						<fieldset class="vulocart-review-form__rating">
-							<legend><?php esc_html_e( 'Your rating', 'vulocart' ); ?></legend>
-							<?php for ( $n = 5; $n >= 1; $n-- ) : ?>
-								<input type="radio" name="rating" id="vc-rate-<?php echo esc_attr( (string) $n ); ?>" value="<?php echo esc_attr( (string) $n ); ?>" required />
-								<label for="vc-rate-<?php echo esc_attr( (string) $n ); ?>" title="<?php echo esc_attr( sprintf( /* translators: %d: number of stars. */ _n( '%d star', '%d stars', $n, 'vulocart' ), $n ) ); ?>"><span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: %d: number of stars. */ _n( '%d star', '%d stars', $n, 'vulocart' ), $n ) ); ?></span></label>
-							<?php endfor; ?>
-						</fieldset>
-						<p><label><?php esc_html_e( 'Your name', 'vulocart' ); ?><input type="text" name="customer_name" maxlength="120" required /></label></p>
-						<p><label><?php esc_html_e( 'Email (not shown)', 'vulocart' ); ?><input type="email" name="customer_email" maxlength="190" /></label></p>
-						<p><label><?php esc_html_e( 'Headline', 'vulocart' ); ?><input type="text" name="title" maxlength="160" /></label></p>
-						<p><label><?php esc_html_e( 'Your review', 'vulocart' ); ?><textarea name="content" rows="5" maxlength="3000"></textarea></label></p>
-						<p class="vulocart-review-form__trap" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label></p>
-						<button type="submit" class="wp-element-button"><?php esc_html_e( 'Submit review', 'vulocart' ); ?></button>
-						<p class="vulocart-review-form__status" role="status" data-sent="<?php esc_attr_e( 'Thank you! Your review will appear once it has been approved.', 'vulocart' ); ?>" data-error="<?php esc_attr_e( 'Your review could not be sent. Please try again.', 'vulocart' ); ?>"></p>
-					</form>
-				</details>
-			<?php endif; ?>
-		</section>
-		<?php
-		return (string) ob_get_clean();
+		return Template::render(
+			'product/reviews.php',
+			array(
+				'wrapper'   => get_block_wrapper_attributes( array( 'class' => 'vulocart-reviews vulocart-section', 'id' => 'vulocart-reviews' ) ),
+				'id'        => $id,
+				'heading'   => $heading,
+				'summary'   => $summary,
+				'reviews'   => $result['data'],
+				'show_form' => $show_form,
+			)
+		);
 	}
 
 	/**
@@ -1080,15 +1081,15 @@ class Storefront {
 		$shop_title = $shop_id ? get_the_title( $shop_id ) : '';
 		$shop_title = '' !== $shop_title ? $shop_title : __( 'Shop', 'vulocart' );
 
-		return sprintf(
-			'<nav %1$s aria-label="%2$s"><ol><li><a href="%3$s">%4$s</a></li><li><a href="%5$s">%6$s</a></li><li aria-current="page">%7$s</li></ol></nav>',
-			get_block_wrapper_attributes( array( 'class' => 'vulocart-breadcrumbs' ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			esc_attr__( 'Breadcrumb', 'vulocart' ),
-			esc_url( home_url( '/' ) ),
-			esc_html__( 'Home', 'vulocart' ),
-			esc_url( $query['base'] ),
-			esc_html( $shop_title ),
-			esc_html( $product['title'] )
+		return Template::render(
+			'product/breadcrumbs.php',
+			array(
+				'wrapper'    => get_block_wrapper_attributes( array( 'class' => 'vulocart-breadcrumbs' ) ),
+				'product'    => $product,
+				'home_url'   => home_url( '/' ),
+				'shop_url'   => $query['base'],
+				'shop_title' => $shop_title,
+			)
 		);
 	}
 
@@ -1107,45 +1108,13 @@ class Storefront {
 			return '';
 		}
 
-		$gallery = $product['gallery'];
-		$badge   = '';
-
-		if ( $product['sold_out'] ) {
-			$badge = '<span class="vulocart-badge is-sold-out">' . esc_html__( 'Sold out', 'vulocart' ) . '</span>';
-		} elseif ( $product['on_sale'] && $product['discount'] > 0 ) {
-			/* translators: %d: discount percentage. */
-			$badge = '<span class="vulocart-badge is-sale">' . esc_html( sprintf( __( '-%d%%', 'vulocart' ), $product['discount'] ) ) . '</span>';
-		}
-
-		if ( $gallery ) {
-			$stage = sprintf( '<img src="%s" alt="%s" data-vulocart-gallery-main decoding="async" />', esc_url( $gallery[0]['large'] ), esc_attr( $product['title'] ) );
-		} else {
-			$stage = '<span class="vulocart-product-image__placeholder" aria-hidden="true"><svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L8 19"/></svg></span>';
-		}
-
-		$thumbs = '';
-		if ( count( $gallery ) > 1 ) {
-			foreach ( $gallery as $index => $item ) {
-				$thumbs .= sprintf(
-					'<li><a class="vulocart-gallery__thumb%1$s" href="%2$s" data-vulocart-thumb data-src="%3$s" aria-label="%4$s"%5$s><img src="%6$s" alt="" loading="lazy" decoding="async" /></a></li>',
-					0 === $index ? ' is-active' : '',
-					esc_url( $item['full'] ),
-					esc_url( $item['large'] ),
-					/* translators: %d: photo number. */
-					esc_attr( sprintf( __( 'Show photo %d', 'vulocart' ), $index + 1 ) ),
-					0 === $index ? ' aria-current="true"' : '',
-					esc_url( $item['thumb'] )
-				);
-			}
-			$thumbs = '<ul class="vulocart-gallery__thumbs">' . $thumbs . '</ul>';
-		}
-
-		return sprintf(
-			'<div %s><div class="vulocart-gallery__stage">%s%s</div>%s</div>',
-			get_block_wrapper_attributes( array( 'class' => 'vulocart-gallery' ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			$stage, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			$badge, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			$thumbs // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		return Template::render(
+			'product/gallery.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-gallery' ) ),
+				'product' => $product,
+				'gallery' => $product['gallery'],
+			)
 		);
 	}
 
@@ -1165,57 +1134,29 @@ class Storefront {
 			return '';
 		}
 
-		$out = '';
-
-		if ( count( $product['prices'] ) > 1 && ! $product['sold_out'] && empty( $product['unavailable'] ) ) {
-			$out .= '<fieldset class="vulocart-price-options"><legend class="screen-reader-text">' . esc_html__( 'Choose a price', 'vulocart' ) . '</legend>';
-			foreach ( $product['prices'] as $index => $price ) {
-				$out .= sprintf(
-					'<label class="vulocart-price-option"><input type="radio" name="vc_price" value="%1$s"%2$s /><span class="vulocart-price-option__name"><strong>%3$s</strong>%4$s</span><span class="vulocart-price-option__amount">%5$s%6$s</span></label>',
-					esc_attr( $price['id'] ),
-					0 === $index ? ' checked' : '',
-					esc_html( $price['label'] ),
-					$price['billing'] ? '<small>' . esc_html( $price['billing'] ) . '</small>' : '',
-					$price['regular'] ? '<del>' . esc_html( $price['regular'] ) . '</del> ' : '',
-					esc_html( $price['amount'] )
-				);
-			}
-			$out .= '</fieldset>';
-		}
-
+		$notice = '';
 		if ( $query && ! $query['cart'] ) {
-			$out .= '<p class="vulocart-notice">' . esc_html__( 'Ordering is currently unavailable.', 'vulocart' ) . '</p>';
+			$notice = __( 'Ordering is currently unavailable.', 'vulocart' );
 		} elseif ( ! empty( $product['unavailable'] ) ) {
-			$out .= '<p class="vulocart-notice">' . esc_html__( 'This product is not available to buy right now.', 'vulocart' ) . '</p>';
-		} elseif ( ! $product['sold_out'] ) {
-			// "Buy now" appears when the store checks out somewhere other than the Checkout page (popup, drawer,
-			// hosted page, one-click): add to cart and go straight there.
-			$buy_now = 'page' !== \VuloCart()->block->resolve_checkout_delivery();
-			$buy     = $buy_now
-				? sprintf(
-					'<div class="vulocart-buy"><button type="button" class="wp-element-button vulocart-buy__button" data-vulocart-buy-now data-product-id="%1$d" data-price-id="%2$s" data-added-label="%3$s" data-label="%4$s">%4$s</button></div>',
-					(int) $product['id'],
-					esc_attr( $product['price_id'] ),
-					esc_attr__( 'Added', 'vulocart' ),
-					esc_html__( 'Buy now', 'vulocart' )
-				)
-				: '';
-
-			$out .= sprintf(
-				'<div class="vulocart-purchase__row"><div class="vulocart-qty" role="group" aria-label="%1$s"><button type="button" data-vulocart-qty="-1" aria-label="%2$s">−</button><input type="number" name="vc_qty" value="1" min="1" max="99" inputmode="numeric" aria-label="%1$s" /><button type="button" data-vulocart-qty="1" aria-label="%3$s">+</button></div><div class="vulocart-add"><button type="button" class="wp-element-button vulocart-add__button" data-vulocart-add data-product-id="%4$d" data-price-id="%5$s" data-added-label="%6$s">%7$s</button></div>%8$s</div>',
-				esc_attr__( 'Quantity', 'vulocart' ),
-				esc_attr__( 'Decrease quantity', 'vulocart' ),
-				esc_attr__( 'Increase quantity', 'vulocart' ),
-				(int) $product['id'],
-				esc_attr( $product['price_id'] ),
-				esc_attr__( 'Added', 'vulocart' ),
-				esc_html( $product['cta'] ),
-				$buy // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
-			);
-			$has_buy_now = $buy_now;
+			$notice = __( 'This product is not available to buy right now.', 'vulocart' );
 		}
 
-		return sprintf( '<div %s>%s</div>', get_block_wrapper_attributes( array( 'class' => 'vulocart-purchase' . ( ! empty( $has_buy_now ) ? ' has-buy-now' : '' ) ) ), $out ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		$can_buy = '' === $notice && ! $product['sold_out'];
+		// "Buy now" appears when the store checks out somewhere other than the Checkout page (popup, drawer,
+		// hosted page, one-click): add to cart and go straight there.
+		$buy_now = $can_buy && 'page' !== \VuloCart()->block->resolve_checkout_delivery();
+
+		return Template::render(
+			'product/purchase.php',
+			array(
+				'wrapper'     => get_block_wrapper_attributes( array( 'class' => 'vulocart-purchase' . ( $buy_now ? ' has-buy-now' : '' ) ) ),
+				'product'     => $product,
+				'show_prices' => count( $product['prices'] ) > 1 && ! $product['sold_out'] && empty( $product['unavailable'] ),
+				'notice'      => $notice,
+				'can_buy'     => $can_buy,
+				'buy_now'     => $buy_now,
+			)
+		);
 	}
 
 	/**
@@ -1233,25 +1174,42 @@ class Storefront {
 			return '';
 		}
 
-		$out = '';
-
+		$savings = '';
 		if ( $product['on_sale'] && $product['discount'] > 0 ) {
 			/* translators: %d: discount percentage. */
-			$out .= '<p class="vulocart-savings">' . esc_html( sprintf( __( 'You save %d%% on the regular price', 'vulocart' ), $product['discount'] ) ) . '</p>';
+			$savings = sprintf( __( 'You save %d%% on the regular price', 'vulocart' ), $product['discount'] );
 		}
 
+		$state = '';
+		$label = '';
 		if ( $product['sold_out'] ) {
-			$out .= '<p class="vulocart-stock is-out">' . esc_html__( 'Sold out', 'vulocart' ) . '</p>';
+			$state = 'is-out';
+			$label = __( 'Sold out', 'vulocart' );
 		} elseif ( null !== $product['stock_qty'] && $product['stock_qty'] > 0 && $product['stock_qty'] <= 5 ) {
+			$state = 'is-low';
 			/* translators: %d: units left. */
-			$out .= '<p class="vulocart-stock is-low">' . esc_html( sprintf( __( 'Only %d left', 'vulocart' ), $product['stock_qty'] ) ) . '</p>';
+			$label = sprintf( __( 'Only %d left', 'vulocart' ), $product['stock_qty'] );
 		} elseif ( ! empty( $product['availability'] ) ) {
-			$out .= '<p class="vulocart-stock is-in">' . esc_html( $product['availability'] ) . '</p>';
+			$state = 'is-in';
+			$label = $product['availability'];
 		} elseif ( null !== $product['stock_qty'] ) {
-			$out .= '<p class="vulocart-stock is-in">' . esc_html__( 'In stock', 'vulocart' ) . '</p>';
+			$state = 'is-in';
+			$label = __( 'In stock', 'vulocart' );
 		}
 
-		return '' === $out ? '' : sprintf( '<div %s>%s</div>', get_block_wrapper_attributes( array( 'class' => 'vulocart-stock-block' ) ), $out ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		if ( '' === $savings && '' === $state ) {
+			return '';
+		}
+
+		return Template::render(
+			'product/stock.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-stock-block' ) ),
+				'savings' => $savings,
+				'state'   => $state,
+				'label'   => $label,
+			)
+		);
 	}
 
 	/**
@@ -1276,15 +1234,21 @@ class Storefront {
 
 			return $cut ? (string) $cut[0] : $text;
 		};
-		$icon  = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-		$trust = '';
+		$lines = array();
 		foreach ( array( 'shipping', 'refund', 'cancellation' ) as $policy ) {
 			if ( '' !== $product['policies'][ $policy ] ) {
-				$trust .= '<li>' . $icon . '<span>' . esc_html( $first( $product['policies'][ $policy ] ) ) . '</span></li>';
+				$lines[] = $first( $product['policies'][ $policy ] );
 			}
 		}
-		$trust .= '<li>' . $icon . '<span>' . esc_html__( 'Secure checkout', 'vulocart' ) . '</span></li>';
-		return sprintf( '<ul %s>%s</ul>', get_block_wrapper_attributes( array( 'class' => 'vulocart-trust' ) ), $trust ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		$lines[] = __( 'Secure checkout', 'vulocart' );
+
+		return Template::render(
+			'product/trust.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-trust' ) ),
+				'lines'   => $lines,
+			)
+		);
 	}
 
 	/**
@@ -1314,12 +1278,13 @@ class Storefront {
 		}
 		$facts[ __( 'Type', 'vulocart' ) ] = ucfirst( str_replace( '_', ' ', $product['type'] ) );
 
-		$out = '<dl ' . get_block_wrapper_attributes( array( 'class' => 'vulocart-facts' ) ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		foreach ( $facts as $label => $value ) {
-			$out .= '<div><dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( $value ) . '</dd></div>';
-		}
-
-		return $out . '</dl>';
+		return Template::render(
+			'product/facts.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-facts' ) ),
+				'facts'   => $facts,
+			)
+		);
 	}
 
 	/**
@@ -1329,23 +1294,29 @@ class Storefront {
 	 * @return array<string, string> Section key => `<section>` HTML.
 	 */
 	private function product_sections( $product ) {
-		$table = static function ( $rows ) {
-			$html = '<table class="vulocart-spec-table"><tbody>';
-			foreach ( $rows as $row ) {
-				$html .= '<tr><th scope="row">' . esc_html( $row['key'] ) . '</th><td>' . esc_html( $row['value'] ) . '</td></tr>';
-			}
-
-			return $html . '</tbody></table>';
+		$table   = static function ( $rows ) {
+			return Template::render( 'product/spec-table.php', array( 'rows' => $rows ) );
+		};
+		$section = static function ( $key, $heading, $body, $classes = '' ) {
+			return Template::render(
+				'product/section.php',
+				array(
+					'key'     => $key,
+					'classes' => $classes,
+					'heading' => $heading,
+					'body'    => $body,
+				)
+			);
 		};
 
 		$sections = array();
 
 		if ( '' !== trim( $product['description'] ) ) {
-			$sections['content'] = '<section class="vulocart-section"><h2>' . esc_html__( 'Description', 'vulocart' ) . '</h2><div class="vulocart-prose">' . wp_kses_post( wpautop( $product['description'] ) ) . '</div></section>';
+			$sections['content'] = $section( 'content', __( 'Description', 'vulocart' ), '<div class="vulocart-prose">' . wp_kses_post( wpautop( $product['description'] ) ) . '</div>' );
 		}
 
 		if ( $product['details'] ) {
-			$sections['details'] = '<section class="vulocart-section is-side"><h2>' . esc_html__( 'Details', 'vulocart' ) . '</h2>' . $table( $product['details'] ) . '</section>';
+			$sections['details'] = $section( 'details', __( 'Details', 'vulocart' ), $table( $product['details'] ), 'is-side' );
 		}
 
 		$specs = $product['specs'];
@@ -1363,15 +1334,11 @@ class Storefront {
 		}
 
 		if ( $specs ) {
-			$sections['specifications'] = '<section class="vulocart-section is-side"><h2>' . esc_html__( 'Specifications', 'vulocart' ) . '</h2>' . $table( $specs ) . '</section>';
+			$sections['specifications'] = $section( 'specifications', __( 'Specifications', 'vulocart' ), $table( $specs ), 'is-side' );
 		}
 
 		if ( $product['faqs'] ) {
-			$faqs = '';
-			foreach ( $product['faqs'] as $faq ) {
-				$faqs .= '<details><summary>' . esc_html( $faq['q'] ) . '</summary><p>' . esc_html( $faq['a'] ) . '</p></details>';
-			}
-			$sections['faqs'] = '<section class="vulocart-section"><h2>' . esc_html__( 'Questions & answers', 'vulocart' ) . '</h2><div class="vulocart-faqs">' . $faqs . '</div></section>';
+			$sections['faqs'] = $section( 'faqs', __( 'Questions & answers', 'vulocart' ), Template::render( 'product/faqs.php', array( 'faqs' => $product['faqs'] ) ) );
 		}
 
 		$policy_rows = array();
@@ -1389,7 +1356,7 @@ class Storefront {
 			}
 		}
 		if ( $policy_rows ) {
-			$sections['policies'] = '<section class="vulocart-section is-side"><h2>' . esc_html__( 'Shipping & returns', 'vulocart' ) . '</h2>' . $table( $policy_rows ) . '</section>';
+			$sections['policies'] = $section( 'policies', __( 'Shipping & returns', 'vulocart' ), $table( $policy_rows ), 'is-side' );
 		}
 
 		/**

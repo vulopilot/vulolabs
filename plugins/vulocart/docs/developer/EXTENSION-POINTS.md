@@ -39,6 +39,8 @@ Every hook, filter and JavaScript slot that vulocart-pro and third parties use t
 
 vulocart-pro also fires `vulocart_pro_inventory_low` (`product_id`, `quantity`, `threshold`), `vulocart_pro_shipment_delivered` (`shipment`) and `vulocart_pro_ai_event` (`event`, `order_id`, `data`); the Workflow Builder listens to them.
 
+Two plain actions (not dispatched events) report stock going down: `vulocart_product_stock_changed( $product, $quantity_taken, $left )` after `ProductService::change_stock()`, and `vulocart_variant_stock_changed( $variant_row_before, $before, $after )` after the Product Variants module takes units. Free's `Notifications\StoreEmails` sends the low and out-of-stock emails from them.
+
 ## Checkout, payment, shipping and tax
 
 | Hook | Type | Arguments | Purpose |
@@ -86,7 +88,7 @@ vulocart-pro also fires `vulocart_pro_inventory_low` (`product_id`, `quantity`, 
 | `vulocart_customer_high_value_threshold` | filter | `500` | Amount above which a customer counts as high value |
 | `item_data` / `data-vulocart-item-field` | markup | inputs inside `.vulocart-purchase` | `public/js/view.js` sends every `[data-vulocart-item-field]` input in the purchase block as `item_data[name]`, leaving out checkboxes and radios that are not ticked; one with `data-vulocart-item-required="message"` must be filled first. A 409 refusal is shown under the button and fires `vulocart:add-refused` |
 | `window.vulocartRequest( path, options )` | JS function | REST path, `fetch()` options | Sends a store request as the signed-in shopper (REST nonce, and again as a guest if it has expired). Use it for cart requests, or member prices and products are lost. Script handle `vulocart-storefront-launch` |
-| `vulocart_product_view` | filter | `$view`, `$product` | Adjust a product card's data (`current` and the same as a number in `amount`, `from`, `quick_add`, `sold_out`, `cta`). `link_label` is the text of a card's link to a product that cannot be added from there ("Bid now"). `availability` is said instead of "In stock" ("Pre-order"); `stock_qty` replaces the count behind "Only 3 left" |
+| `vulocart_product_view` | filter | `$view`, `$product` | Adjust a product card's data (`current` and the same as a number in `amount`, both as Settings → Tax → Display shows them, `suffix`, `from`, `quick_add`, `sold_out`, `cta`). `link_label` is the text of a card's link to a product that cannot be added from there ("Bid now"). `availability` is said instead of "In stock" ("Pre-order"); `stock_qty` replaces the count behind "Only 3 left" |
 | `vulocart_product_localized` | filter | `$product`, `$currency` | A product copy with its amounts in a shopper's currency; change prices the store set itself |
 | `vulocart_variant_price` | filter | `$price`, `$row`, `$product` | What a variant costs in the product's currency |
 | `vulocart_product_price_row` | filter | `$row`, `$price`, `$product` | One of the prices a shopper chooses from on the product page: `amount`, `regular` (crossed out, or empty), `label`, `billing`, and `value` (`amount` as a number) |

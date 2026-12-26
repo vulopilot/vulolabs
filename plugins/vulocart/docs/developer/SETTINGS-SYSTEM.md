@@ -29,9 +29,13 @@ Other options the plugin uses:
 | Key | Default | Where it is set |
 |---|---|---|
 | `default_currency` | `USD` | General |
+| `currency_position`, `thousand_separator`, `decimal_separator` | `auto`, empty, empty | General (`auto`, `left`, `right`, `left_space`, `right_space`; empty follows the site language). Read with `ProductView::price_format()`; the browser gets it as `priceFormat` / `price_format` |
+| `selling_locations`, `selling_countries`, `selling_countries_except` | `all`, none, none | General → Where you sell (`all`, `specific`, `all_except`) |
+| `shipping_locations`, `shipping_countries` | `selling`, none | General → Where you sell (`selling`, `all`, `specific`). Read with `AddressService::allowed_countries()` |
 | `store_address`, `store_city`, `store_postcode`, `store_country`, `store_state` | empty | General (Store location) |
 | `ask_product_type` | on | General |
 | `low_stock_threshold` | 5 | General |
+| `hide_out_of_stock` | off | General → Inventory |
 | `listing_template` | `grid` | General (`grid`, `compact`, `list`, `showcase`) |
 | `listing_columns` | `4` | General (2 to 5) |
 | `cart_expiry_days` | 14 | Checkout |
@@ -46,9 +50,12 @@ Other options the plugin uses:
 | `require_terms_acceptance`, `checkout_terms_url` | off, empty | Checkout |
 | The payment method keys (offline methods, Stripe, PayPal) and `payment_capture_mode` | see [PAYMENT-FRAMEWORK](PAYMENT-FRAMEWORK.md#settings) | Payments |
 | `flat_rate_shipping_cost` | 0 | Shipping & Tax → Shipping rates |
+| `local_pickup_enabled`, `local_pickup_label`, `local_pickup_cost`, `local_pickup_details` | off, empty, 0, empty | Shipping & Tax → Shipping rates → Local pickup |
 | `tax_based_on`, `prices_include_tax`, `tax_shipping` | `shipping`, off, on | Shipping & Tax → Tax |
 | `default_tax_rate_percent` | 0 | Flat fallback rate, used only until tax rates exist |
+| `tax_display_shop`, `tax_display_cart`, `price_display_suffix` | `auto`, `auto`, empty | Shipping & Tax → Tax → Display (`auto`, `incl`, `excl`). Need the Taxes module |
 | `send_order_confirmation_email`, `send_status_update_email`, `notification_from_email` | on, on, empty | Integrations |
+| `store_emails`, `store_email_recipient` | `new_order`, `low_stock`, `out_of_stock`; empty (the admin email) | Integrations → Email → Emails to you |
 | `mcp_api_key` | empty | Integrations |
 | `enable_debug_logging` | off | Advanced → Logs (*What to record*: off is Basic, on is Advanced) |
 | `keep_data_uninstall` | `keep_data` | Advanced → Uninstall |

@@ -83,6 +83,8 @@ In `single_page` mode every step is shown stacked with one "Place order" action;
 
 The server also re-checks guest checkout, phone number and terms acceptance according to Settings → Checkout.
 
+Countries follow Settings → General → **Where you sell**: the browser gets them as `vulocartFrontendData.allowedCountries` (`{billing, shipping}`, each `{only, except}`), read with `allowedCountries()` / `isCountryAllowed()` in `src/blocks/shared/geo.ts`. The Address step lists only those and stops on a country outside them; `POST /orders` and `POST /payment/intent` refuse one anyway. The Order summary shows amounts as Settings → Tax → Display asks: from the Review summary's `display` once there is one, else from the cart's `shown_*` fields.
+
 ## Delivery: where "Proceed to checkout" leads
 
 Setting `checkout_delivery` (Settings → Checkout → Open checkout as) is `page` by default. vulocart-pro adds `popup`, `drawer`, `hosted` and `one_click`. `Block::resolve_checkout_delivery()` returns the value that is actually usable (a Pro choice falls back to `page` when its module is not active), and `vulocartFrontendData` carries it to the storefront scripts. The filter `vulocart_checkout_delivery` can change the result.

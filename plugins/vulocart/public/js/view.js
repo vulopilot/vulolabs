@@ -310,8 +310,8 @@
 		var button = form.querySelector( 'button[type="submit"]' );
 		var body = { product_id: Number( form.dataset.productId ) };
 
-		Array.prototype.forEach.call( new FormData( form ).entries(), function ( pair ) {
-			body[ pair[ 0 ] ] = pair[ 1 ];
+		new FormData( form ).forEach( function ( value, key ) {
+			body[ key ] = value;
 		} );
 		body.rating = Number( body.rating );
 

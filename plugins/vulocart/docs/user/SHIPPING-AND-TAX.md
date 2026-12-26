@@ -29,6 +29,18 @@ Go to **Settings → Shipping & Tax → Shipping rates**.
 
 A cost of 0 is shown as "Free shipping".
 
+### Local pickup
+
+Under the flat rate on **Shipping rates**. Switch on **Offer local pickup** to let buyers collect their order from you instead.
+
+| Setting | What it does |
+|---|---|
+| **Name at checkout** | What the buyer sees, e.g. "Collect from our shop". Leave blank for "Local pickup" |
+| **Pickup cost** | Leave it at 0 to make pickup free |
+| **Where and when to collect** | Shown when the buyer chooses pickup, and in their order confirmation email |
+
+Pickup is offered next to the other shipping methods, wherever the order would go. Tax on a pickup order is worked out for your store address. The buyer still enters an address at checkout.
+
 ### Zones
 
 Go to **Settings → Shipping & Tax → Zones** and click **Add zone**. A zone is a set of places that share rates, for example *Domestic* or *Europe*.
@@ -63,7 +75,7 @@ Cart weight is each product's weight (the **Shipping** card of the product) time
 
 ### Packages, live carrier rates and labels (Pro)
 
-With VuloCart Pro and the same Shipping card, you also get **Packages** (the boxes you ship in), live carrier rates, tracked shipments, label purchase, returns and local pickup. Live carrier quotes are offered alongside your zone rates. See the Pro guide on [shipping and fulfillment](../../../../../plugins/vulocart-pro/docs/user/SHIPPING-AND-FULFILLMENT.md).
+With VuloCart Pro and the same Shipping card, you also get **Packages** (the boxes you ship in), live carrier rates, tracked shipments, label purchase, returns, and tracking of pickups (scheduled, ready, collected) once a buyer chose local pickup. Live carrier quotes are offered alongside your zone rates. See the Pro guide on [shipping and fulfillment](../../../../../plugins/vulocart-pro/docs/user/SHIPPING-AND-FULFILLMENT.md).
 
 ## Tax
 
@@ -76,6 +88,16 @@ Go to **Settings → Shipping & Tax → Tax**.
 | **Calculate tax based on** | Which address decides the tax: *Shipping address* (most places), *Billing address* (EU digital sales follow the buyer's billing country) or *Store address* |
 | **Prices already include tax** | On: tax is taken out of the listed price and shown as "includes". Off: tax is added on top at checkout |
 | **Charge tax on shipping** | Applies the Standard class's rates that are marked "Applies to shipping". Only once you have entered tax rates |
+
+### Display
+
+Whether buyers see prices with or without tax. What they pay stays the same. These need the **Taxes** module.
+
+| Setting | What it does |
+|---|---|
+| **Prices in the shop** | *As I enter them* (the default), *Including tax* or *Excluding tax*, for product lists and pages. Nobody has entered an address yet, so tax here is worked out for your store address |
+| **Prices in the cart and checkout** | The same choice for lines, subtotal and shipping. Including tax, the total says how much of it is tax. Excluding tax, the tax is its own line |
+| **Price suffix** | Text after every price in the shop, e.g. "incl. VAT". Leave empty for none |
 
 ### Store address
 
