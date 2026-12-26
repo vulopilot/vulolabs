@@ -1047,4 +1047,27 @@
 	label {
 		width: 100%;
 	}
+
+	// The sign-up form's field for bots: off the page, out of the tab order and the accessibility tree.
+	.vulocart-account-trap {
+		position: absolute;
+		left: -9999px;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+}
+
+// After signing up: where the link went.
+.vulocart-account-sent {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+
+	> .vulocart-account-icon {
+		flex: none;
+		margin-top: 0.2em;
+		color: var(--vc-good);
+	}
 }

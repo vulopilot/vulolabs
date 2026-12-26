@@ -7,7 +7,7 @@ import { ContainerComponent, ColumnComponent, NavigatorHeaderComponent } from '@
 import { ButtonInput } from '@zyra/inputs';
 import { TableRow, QueryProps, CategoryCount } from '@zyra/table';
 import { TableCard } from '../../components/TableCard/TableCard';
-import { downloadCSV } from '../../lib/utils';
+import { downloadCSV } from '../../services/utils';
 import { formatWpDate } from '../../services/formatWpDate';
 import ConfirmPopup from '../../components/ConfirmPopup/ConfirmPopup';
 import { ModuleRequired } from '../../components/EngineScreen/EngineScreen';

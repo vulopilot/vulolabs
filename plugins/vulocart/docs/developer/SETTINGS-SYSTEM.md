@@ -42,6 +42,7 @@ Other options the plugin uses:
 | `checkout_fields` | `name`, `address_2` | Checkout |
 | `checkout_extras` | none | Checkout (Pro: `order_notes`, `address_autocomplete`) |
 | `guest_checkout_enabled` | on | Checkout |
+| `account_registration_enabled` | on | Checkout: the account page's "Create an account" (`Customer\Registration`) |
 | `require_terms_acceptance`, `checkout_terms_url` | off, empty | Checkout |
 | The payment method keys (offline methods, Stripe, PayPal) and `payment_capture_mode` | see [PAYMENT-FRAMEWORK](PAYMENT-FRAMEWORK.md#settings) | Payments |
 | `flat_rate_shipping_cost` | 0 | Shipping & Tax → Shipping rates |
@@ -56,14 +57,14 @@ Pro gateways add their own keys, prefixed `vulocart_pro_{gateway}_…`.
 
 ## Describing the screens
 
-Each tab is one file under `src/settings/` (`General.ts`, `Checkout.ts`, `Payments.ts`, `Integrations.ts`, `Modules.ts`, and the folders `Shipping_and_Tax/` and `Advanced/`). A file default-exports an object:
+Each tab is one file under `src/components/Settings/` (`General.ts`, `Checkout.ts`, `Payments.ts`, `Integrations.ts`, `Modules.ts`, and the folders `Shipping_and_Tax/` and `Advanced/`). A file default-exports an object:
 
 - `id`, `priority` (sort order), `headerTitle`, `headerIcon`, optional `submitUrl`
 - `modal`: the list of fields. A field has a `key`, a `type` (`text`, `number`, `select`, `checkbox`, `choice-toggle`, `textarea`, `email`, `password`, `section`, ...), a `label`, a `settingDescription`, `options`, and optionally `dependent` (show only when another key is set), `proSetting`, `moduleEnabled` (locked until that module is active) and `dependentPlugin`.
 
-`services/templateService.ts` scans the folder with `require.context` and builds the navigation tree. A folder with a `FolderPriority.ts` becomes a group (Shipping & Tax is a folder). The `vulocart_settings_context` filter lets vulocart-pro add tabs.
+`services/templateService.ts` scans the folder with `require.context` and builds the navigation tree. The panels (`*.tsx`) sit beside the tabs; a `.ts` file whose default export has no `id` (`paymentsFields.ts`) is not a tab. A folder with a `FolderPriority.ts` becomes a group (Shipping & Tax is a folder). The `vulocart_settings_context` filter lets vulocart-pro add tabs.
 
-A tab that is not a plain field list sets `PanelComponent` (Payments, Modules, Tax rates). A module replaces a whole panel through `vulocart_settings_panel_{tab id}`: the free Shipping module fills `shipping-zones` (`src/features/shipping/`), vulocart-pro fills `licensing` and `shipping-packaging`. Pro adds fields to existing tabs through `vulocart_settings_fields`.
+A tab that is not a plain field list sets `PanelComponent` (Payments, Modules, Tax rates). A module replaces a whole panel through `vulocart_settings_panel_{tab id}`: the free Shipping module fills `shipping-zones` (`modules/Shipping/src/`), vulocart-pro fills `licensing` and `shipping-packaging`. Pro adds fields to existing tabs through `vulocart_settings_fields`.
 
 | Order | Tab | File |
 |---|---|---|
@@ -91,6 +92,6 @@ Settings that the storefront needs are sent by `Block::enqueue_frontend_config()
 ## Adding a setting
 
 1. Add the key and its default to `Utill::SETTINGS_DEFAULTS` (toggle defaults are arrays).
-2. Add the field to the right file in `src/settings/`.
+2. Add the field to the right file in `src/components/Settings/`.
 3. Read it in PHP through `wp_parse_args()` as above. If the storefront needs it, add it to `enqueue_frontend_config()`.
 4. If the server must enforce it (guest checkout, terms), check it again in the REST controller; never trust a value the browser sends.

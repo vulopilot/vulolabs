@@ -28,6 +28,17 @@ export interface CheckoutSummary {
 	/** Charged besides products, shipping and tax, e.g. a refundable deposit. */
 	charges?: { id: string; label: string; amount: number }[];
 	total: number;
+	/** The amounts with or without tax when Settings → Tax → Display shows them other than entered (OrderReviewService::display()). */
+	display?: {
+		inclusive: boolean;
+		/** Each line's amount, by cart item id. */
+		items: Record< string, number >;
+		subtotal: number;
+		shipping_cost: number;
+		tax_amount: number;
+		tax_lines: { name: string; rate: number; amount: number }[];
+		tax_included: number;
+	} | null;
 }
 
 export interface CheckoutStepContext {

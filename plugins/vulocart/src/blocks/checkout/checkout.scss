@@ -18,6 +18,10 @@
 
 .vulocart-checkout-notice-link {
 	font-weight: 600;
+
+	+ .vulocart-checkout-notice-link {
+		margin-left: 1.25rem;
+	}
 }
 
 .vulocart-checkout-empty {

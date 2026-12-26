@@ -7,7 +7,7 @@
 
 namespace VuloCart\Storefront;
 
-use VuloCart\Domain\Term\Taxonomy;
+use VuloCart\Catalog\Taxonomy;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,17 +16,17 @@ defined( 'ABSPATH' ) || exit;
  * image, title, price, summary, add to cart, pagination, no results) that a site editor can rearrange, restyle or
  * replace - the same composition model WooCommerce's Product Collection uses, over VuloCart's own product tables.
  *
- * Everything is server-rendered and themed from the active theme's design tokens (see blocks/storefront.css), so it
- * works in any block theme and, through the "Shop" pattern/page content, in classic themes too. The URL carries the
- * shopper's choices (`vc_q`, `vc_cat`, `vc_sort`, `vc_page`), so every state is linkable and needs no JavaScript;
- * blocks/view.js only adds auto-submitting filters and the add-to-cart button.
+ * Everything is server-rendered and themed from the active theme's design tokens (see public/styles/storefront.scss),
+ * so it works in any block theme and, through the "Shop" pattern/page content, in classic themes too. The URL carries
+ * the shopper's choices (`vc_q`, `vc_cat`, `vc_sort`, `vc_page`), so every state is linkable and needs no JavaScript;
+ * public/js/view.js only adds auto-submitting filters and the add-to-cart button.
  *
  * @class Storefront
  */
 class Storefront {
 
 	/**
-	 * Block folders under `blocks/`, each with a block.json.
+	 * Block folders under `src/blocks/`, each with only a block.json.
 	 */
 	const BLOCKS = array(
 		'product-collection',
@@ -79,22 +79,21 @@ class Storefront {
 	}
 
 	/**
-	 * Absolute path of this plugin's root.
+	 * Where the build copies the block.json of every `src/blocks/` folder.
 	 *
 	 * @return string
 	 */
-	private function root() {
-		return dirname( __DIR__, 2 );
+	public static function blocks_dir() {
+		return \VuloCart\FrontendScripts::get_asset_path( 'file' ) . 'js/block/';
 	}
 
 	/**
-	 * URL of a file under `blocks/`.
+	 * The blocks registered with a PHP render callback here and in Discovery, which Block.php leaves out.
 	 *
-	 * @param string $file Relative file.
-	 * @return string
+	 * @return string[]
 	 */
-	private function url( $file ) {
-		return plugins_url( 'blocks/' . $file, $this->root() . '/vulocart.php' );
+	public static function server_rendered_blocks() {
+		return array_merge( self::BLOCKS, array_keys( Discovery::BLOCKS ) );
 	}
 
 	/**
@@ -103,48 +102,9 @@ class Storefront {
 	 * @return void
 	 */
 	public function register() {
-		$dir = $this->root() . '/blocks/';
+		$dir = self::blocks_dir();
 
-		wp_register_style( 'vulocart-storefront', $this->url( 'storefront.css' ), array(), (string) filemtime( $dir . 'storefront.css' ) );
-		wp_register_script(
-			'vulocart-storefront-launch',
-			$this->url( 'launch.js' ),
-			array(),
-			(string) filemtime( $dir . 'launch.js' ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			)
-		);
-		wp_register_script(
-			'vulocart-storefront-view',
-			$this->url( 'view.js' ),
-			array( 'vulocart-storefront-launch' ),
-			(string) filemtime( $dir . 'view.js' ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			)
-		);
-		wp_register_script(
-			'vulocart-storefront-cart',
-			$this->url( 'cart.js' ),
-			array( 'wp-i18n', 'vulocart-storefront-launch' ),
-			(string) filemtime( $dir . 'cart.js' ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			)
-		);
-		wp_set_script_translations( 'vulocart-storefront-cart', 'vulocart' );
-		wp_register_script(
-			'vulocart-storefront-editor',
-			$this->url( 'editor.js' ),
-			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ),
-			(string) filemtime( $dir . 'editor.js' ),
-			array( 'in_footer' => true )
-		);
-		wp_set_script_translations( 'vulocart-storefront-editor', 'vulocart' );
+		\VuloCart\FrontendScripts::register_storefront_scripts();
 
 		$callbacks = array(
 			'product-collection'  => 'render_collection',
@@ -305,9 +265,10 @@ class Storefront {
 			$inner .= ( new \WP_Block( $inner_block, $context ) )->render();
 		}
 
+		$classic = self::classic_class();
 		$wrapper = get_block_wrapper_attributes(
 			array(
-				'class' => 'vulocart-collection is-layout-' . $layout . ( $total ? '' : ' is-empty' ),
+				'class' => 'vulocart-collection is-layout-' . $layout . ( $total ? '' : ' is-empty' ) . ( $classic ? ' ' . $classic : '' ),
 				'style' => '--vc-columns:' . $columns . ';',
 			)
 		);
@@ -368,51 +329,19 @@ class Storefront {
 			);
 		}
 
-		ob_start();
-		?>
-		<form <?php echo get_block_wrapper_attributes( array( 'class' => 'vulocart-filters' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by core. ?> method="get" action="<?php echo esc_url( $query['base'] ); ?>" role="search" aria-label="<?php esc_attr_e( 'Filter products', 'vulocart' ); ?>">
-			<?php if ( $show_search ) : ?>
-				<label class="vulocart-filters__search">
-					<span class="screen-reader-text"><?php esc_html_e( 'Search products', 'vulocart' ); ?></span>
-					<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-					<input type="search" name="vc_q" value="<?php echo esc_attr( $query['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search products…', 'vulocart' ); ?>" />
-				</label>
-			<?php endif; ?>
-
-			<?php if ( $categories ) : ?>
-				<label class="vulocart-filters__field">
-					<span class="screen-reader-text"><?php esc_html_e( 'Category', 'vulocart' ); ?></span>
-					<select name="vc_cat" data-vulocart-autosubmit>
-						<option value=""><?php esc_html_e( 'All categories', 'vulocart' ); ?></option>
-						<?php foreach ( $categories as $slug => $name ) : ?>
-							<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $query['category'], $slug ); ?>><?php echo esc_html( $name ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-			<?php endif; ?>
-
-			<?php if ( $show_sort ) : ?>
-				<label class="vulocart-filters__field">
-					<span class="screen-reader-text"><?php esc_html_e( 'Sort by', 'vulocart' ); ?></span>
-					<select name="vc_sort" data-vulocart-autosubmit>
-						<?php foreach ( self::sort_options() as $key => $label ) : ?>
-							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $query['sort'], $key ); ?>><?php echo esc_html( $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-			<?php endif; ?>
-
-			<button type="submit" class="vulocart-filters__submit wp-element-button"><?php esc_html_e( 'Apply', 'vulocart' ); ?></button>
-
-			<p class="vulocart-filters__count" role="status">
-				<?php echo esc_html( $summary ); ?>
-				<?php if ( $active ) : ?>
-					<a href="<?php echo esc_url( $query['base'] ); ?>"><?php esc_html_e( 'Clear filters', 'vulocart' ); ?></a>
-				<?php endif; ?>
-			</p>
-		</form>
-		<?php
-		return (string) ob_get_clean();
+		return Template::render(
+			'shop/filters.php',
+			array(
+				'wrapper'     => get_block_wrapper_attributes( array( 'class' => 'vulocart-filters' ) ),
+				'query'       => $query,
+				'show_search' => $show_search,
+				'show_sort'   => $show_sort,
+				'categories'  => $categories,
+				'sorts'       => self::sort_options(),
+				'summary'     => $summary,
+				'active'      => $active,
+			)
+		);
 	}
 
 	/**
@@ -440,16 +369,34 @@ class Storefront {
 				$inner .= ( new \WP_Block( $inner_block, $context ) )->render();
 			}
 
-			$items .= sprintf(
-				'<li class="vulocart-product%s%s" data-product-id="%d">%s</li>',
-				$product['sold_out'] ? ' is-sold-out' : '',
-				$product['on_sale'] ? ' is-on-sale' : '',
-				(int) $product['id'],
-				$inner
+			$items .= Template::render(
+				'shop/product-card.php',
+				array(
+					'product' => $product,
+					'classes' => trim( ( $product['sold_out'] ? 'is-sold-out ' : '' ) . ( $product['on_sale'] ? 'is-on-sale' : '' ) ),
+					'inner'   => $inner,
+				)
 			);
 		}
 
 		return sprintf( '<ul %s>%s</ul>', get_block_wrapper_attributes( array( 'class' => 'vulocart-product-template' ) ), $items );
+	}
+
+	/**
+	 * The extra class the shop gets under a classic theme. A block theme constrains the shop through its template's
+	 * layout; a classic theme has no layout to inherit, so the grid takes the theme's own wide measure from CSS.
+	 *
+	 * @return string Class name, or '' for none.
+	 */
+	public static function classic_class() {
+		$class = ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) ? '' : 'vulocart-classic';
+
+		/**
+		 * Filters the wrapper class the shop gets under a classic theme.
+		 *
+		 * @param string $class Class name, or '' for none.
+		 */
+		return (string) apply_filters( 'vulocart_classic_shop_wrapper', $class );
 	}
 
 	/**
@@ -599,6 +546,10 @@ class Storefront {
 			$html .= ' <span class="vulocart-price__per">' . esc_html( sprintf( __( '/ %s', 'vulocart' ), $product['per'] ) ) . '</span>';
 		}
 
+		if ( ! empty( $product['suffix'] ) ) {
+			$html .= ' <small class="vulocart-price__suffix">' . esc_html( $product['suffix'] ) . '</small>';
+		}
+
 		return '<p ' . get_block_wrapper_attributes( array( 'class' => 'vulocart-price' ) ) . '>' . $html . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 
@@ -713,11 +664,13 @@ class Storefront {
 			return '';
 		}
 
-		return sprintf(
-			'<nav %s aria-label="%s">%s</nav>',
-			get_block_wrapper_attributes( array( 'class' => 'vulocart-pagination' ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			esc_attr__( 'Product pages', 'vulocart' ),
-			implode( '', $links ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core-generated, escaped markup.
+		return Template::render(
+			'shop/pagination.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-pagination' ) ),
+				'label'   => __( 'Product pages', 'vulocart' ),
+				'links'   => $links,
+			)
 		);
 	}
 
@@ -736,7 +689,13 @@ class Storefront {
 			return '';
 		}
 
-		return sprintf( '<div %s>%s</div>', get_block_wrapper_attributes( array( 'class' => 'vulocart-no-results' ) ), $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		return Template::render(
+			'shop/no-results.php',
+			array(
+				'wrapper' => get_block_wrapper_attributes( array( 'class' => 'vulocart-no-results' ) ),
+				'content' => $content,
+			)
+		);
 	}
 
 	/**
@@ -929,7 +888,7 @@ class Storefront {
 	/**
 	 * The review service, or null while the Product Reviews module is off.
 	 *
-	 * @return \VuloCart\Application\ReviewService|null
+	 * @return \VuloCart\Catalog\ReviewService|null
 	 */
 	private static function review_service() {
 		return \VuloCart()->review_service ?? null;
@@ -997,7 +956,7 @@ class Storefront {
 
 	/**
 	 * Reviews: rating breakdown, the latest approved reviews and a form to write one. The form posts to the public
-	 * reviews route (blocks/view.js); a new review waits for approval in VuloCart → Reviews.
+	 * reviews route (public/js/view.js); a new review waits for approval in VuloCart → Reviews.
 	 *
 	 * @param array<string, mixed> $attributes Block attributes.
 	 * @param string               $content    Unused.

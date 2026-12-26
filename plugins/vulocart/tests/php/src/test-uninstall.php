@@ -8,7 +8,7 @@
 namespace VuloCart\Tests;
 
 use VuloCart\AI\VuloCloudConnection;
-use VuloCart\Downloads\Application\PrivateFiles;
+use VuloCart\Downloads\PrivateFiles;
 use VuloCart\Install;
 use VuloLabs\Engagement\Engagement;
 

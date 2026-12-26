@@ -1499,6 +1499,26 @@
 			color: #12804a;
 		}
 	}
+
+	// The access token: long, so it is cut short; the copy button takes all of it.
+	.vc-cust-token {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		padding: 0;
+		background: none;
+		font-size: 0.8125rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--vo-text);
+	}
+
+	.vc-cust-hint {
+		margin: 0;
+		font-size: 0.75rem;
+		line-height: 1.5;
+		color: var(--vo-muted);
+	}
 }
 
 // Downloads card (OrderDownloads.tsx).

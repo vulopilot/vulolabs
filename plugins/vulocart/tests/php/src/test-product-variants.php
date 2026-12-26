@@ -9,7 +9,7 @@ namespace VuloCart\Tests;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- tests set up and read rows directly.
 
-use VuloCart\Cart\Domain\CartItemRejected;
+use VuloCart\Cart\CartItemRejected;
 
 /**
  * Product Variants module.

@@ -60,9 +60,14 @@ export function Checkout( { layout, steps, fields }: CheckoutBlockSettings = {} 
 		return (
 			<div className="vulocart-checkout-notice">
 				<p>{ __( 'Guest checkout is disabled for this store. Please log in to place an order.', 'vulocart' ) }</p>
-				<a href="/wp-login.php" className="vulocart-checkout-notice-link">
+				<a href={ vulocartFrontendData.currentUser?.loginUrl || '/wp-login.php' } className="vulocart-checkout-notice-link">
 					{ __( 'Log in', 'vulocart' ) }
 				</a>
+				{ vulocartFrontendData.canSignUp && vulocartFrontendData.accountPageUrl && (
+					<a href={ vulocartFrontendData.accountPageUrl } className="vulocart-checkout-notice-link">
+						{ __( 'Create an account', 'vulocart' ) }
+					</a>
+				) }
 			</div>
 		);
 	}

@@ -51,15 +51,15 @@ Under the flat rate on **Shipping rates**, the **Zone rates** list says what eac
 | **Zone** | The zone the rate belongs to |
 | **Label** | What the shopper sees, for example *Standard* or *Express* |
 | **Base cost** | The price for the band's minimum weight |
-| **Min weight**, **Max weight** | The cart weights this rate covers. Leave max empty for no upper limit |
-| **Cost per weight unit** | Added for each unit of weight above the min weight. 0 for a fixed price |
+| **Min weight (kg)**, **Max weight (kg)** | The cart weights this rate covers, in kg. Leave max empty for no upper limit |
+| **Cost per kg** | Added for each kg above the min weight. 0 for a fixed price. Products whose weight you entered in g, lb or oz are converted to kg |
 | **Free shipping above** | Order subtotal at which this rate costs nothing. Empty for never |
 
 A zone can have several rates: give them different labels (Standard, Express) to let shoppers choose, or different weight bands (0–5, 5–20, 20 and up) to price by weight.
 
 Cart weight is each product's weight (the **Shipping** card of the product) times the quantity. A variant with its own weight uses that.
 
-**Example.** Zone *Domestic* (US). Rate *Standard*: base cost 5, min weight 0, max weight 10, cost per weight unit 1, free above 100. A 3 kg cart of $50 pays 5 + (3 − 0) × 1 = $8; the same cart at $120 ships free. A 12 kg cart matches no band of this rate, so add a second rate from 10 up.
+**Example.** Zone *Domestic* (US). Rate *Standard*: base cost 5, min weight 0, max weight 10, cost per kg 1, free above 100. A 3 kg cart of $50 pays 5 + (3 − 0) × 1 = $8; the same cart at $120 ships free. A 12 kg cart matches no band of this rate, so add a second rate from 10 up.
 
 ### Packages, live carrier rates and labels (Pro)
 

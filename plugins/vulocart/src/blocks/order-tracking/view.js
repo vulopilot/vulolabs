@@ -1,4 +1,4 @@
-import { render } from '../../lib/render';
+import { render } from '../../services/render';
 import { OrderTracking } from './OrderTracking';
 
 window.addEventListener( 'DOMContentLoaded', () => {

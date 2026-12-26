@@ -6,10 +6,10 @@ import type { ReactNode } from 'react';
 import axios from 'axios';
 import { getApiLink } from '@zyra/core';
 import { ButtonInput, TextInput } from '@zyra/inputs';
-import { errorMessageOf, showErrorToast, showToast } from '../../lib/rest-errors';
+import { errorMessageOf, showErrorToast, showToast } from '../../services/rest-errors';
 
 /**
- * A file stored in the private downloads folder (`vulocart-private://`, modules/Downloads/Application/PrivateFiles.php)
+ * A file stored in the private downloads folder (`vulocart-private://`, classes/Downloads/PrivateFiles.php)
  * or in a storage that a module added, not a pasted link.
  */
 const STORED = /^vulocart-[a-z]+:\/\//;

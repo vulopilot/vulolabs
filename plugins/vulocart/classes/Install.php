@@ -70,7 +70,7 @@ class Install {
 
         $collate = $wpdb->get_charset_collate();
 
-        // One table covers every product type in Domain\Product\ProductType: the `type` column tells physical,
+        // One table covers every product type in Product\ProductType: the `type` column tells physical,
         // digital, subscription and so on apart, and `meta` / `passport` are JSON columns rather than fixed columns
         // per type, because the list of types is expected to grow.
         $sql_products = "CREATE TABLE `{$wpdb->prefix}" . Utill::TABLES['products'] . "` (
@@ -98,7 +98,7 @@ class Install {
 
     /**
      * Creates `vulocart_terms` (Categories/Brands/Collections -
-     * Domain\Term\Taxonomy's own docblock explains the shared-table
+     * Catalog\Taxonomy's own docblock explains the shared-table
      * design), `vulocart_attributes`/`vulocart_attribute_values`, and
      * `vulocart_reviews`.
      *
@@ -174,9 +174,9 @@ class Install {
 
     /**
      * Creates `vulocart_checkout_sessions` - the Checkout Engine's own
-     * session-tracking table (Domain\Checkout\CheckoutSession's own
+     * session-tracking table (Checkout\CheckoutSession's own
      * docblock). `UNIQUE KEY idx_cart_token` since a session is always
-     * one-per-cart (Application\CheckoutService::start_session()'s own
+     * one-per-cart (Checkout\CheckoutService::start_session()'s own
      * find-or-create semantics rely on that).
      *
      * @return void
@@ -224,7 +224,7 @@ class Install {
 
         global $wpdb;
 
-        \VuloCart\Downloads\Application\PrivateFiles::delete_all();
+        \VuloCart\Downloads\PrivateFiles::delete_all();
 
         foreach ( Utill::TABLES as $table ) {
             // Table identifiers can't be prepared placeholders; the names are constants (Utill::TABLES).
@@ -247,9 +247,9 @@ class Install {
             delete_option( $option );
         }
 
-        delete_metadata( 'user', 0, \VuloCart\Customer\Application\CustomerService::PHONE_USER_META_KEY, '', true );
+        delete_metadata( 'user', 0, \VuloCart\Customer\CustomerService::PHONE_USER_META_KEY, '', true );
 
-        foreach ( array( \VuloCart\Cart\Application\CartCleanupScheduler::HOOK, \VuloCart\Payment\Application\AbandonedPayments::CRON_HOOK ) as $hook ) {
+        foreach ( array( \VuloCart\Cart\CartCleanupScheduler::HOOK, \VuloCart\Payment\AbandonedPayments::CRON_HOOK ) as $hook ) {
             wp_clear_scheduled_hook( $hook );
         }
 

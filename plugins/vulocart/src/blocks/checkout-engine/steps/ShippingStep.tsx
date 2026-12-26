@@ -7,6 +7,8 @@ interface ShippingMethod {
 	id: string;
 	label: string;
 	cost: number;
+	/** Local pickup: where and when to collect. */
+	details?: string;
 }
 
 registerCheckoutStep( {
@@ -65,6 +67,10 @@ function ShippingStepView( { data, update, currency, mode, goNext, goBack, isFir
 					</span>
 				</label>
 			) ) }
+
+			{ methods.find( ( method ) => method.id === selected )?.details && (
+				<p className="vulocart-checkout-pickup-details">{ methods.find( ( method ) => method.id === selected )?.details }</p>
+			) }
 
 			{ 'multi_step' === mode && (
 				<StepActions mode={ mode } isFirstStep={ isFirstStep } goBack={ goBack }>

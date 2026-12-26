@@ -25,16 +25,16 @@ add_filter( 'vulocart_checkout_steps', function ( $steps ) {
 } );
 ```
 
-Because the callback is registered by the module's own `Module.php`, a module that is switched off never appears. `Controllers\Checkout::get_steps()` sorts the result by `order`.
+Because the callback is registered by the step's own class (`Customer\CustomerManager`, `Checkout\AddressStep`, a module's `Module.php`), a module that is switched off never appears. `Controllers\Checkout::get_steps()` sorts the result by `order`.
 
-| Step id | Module | Order |
+| Step id | From | Order |
 |---|---|---|
-| `customer` | Customer | 10 |
-| `address` | Address | 20 |
-| `shipping` | Shipping | 30 |
-| `payment` | Payment | 40 |
-| `review` | Review | 50 |
-| `confirmation` | Confirmation | 100 |
+| `customer` | Customer (core) | 10 |
+| `address` | Address (core) | 20 |
+| `shipping` | Shipping module | 30 |
+| `payment` | Payment (core) | 40 |
+| `review` | Review (core) | 50 |
+| `confirmation` | Confirmation (core) | 100 |
 
 ### Step rendering (JS)
 

@@ -7,7 +7,7 @@
 
 namespace VuloCart\RestAPI\Controllers;
 
-use VuloCart\Domain\Review\Review as ReviewEntity;
+use VuloCart\Catalog\Review as ReviewEntity;
 use VuloCart\RestAPI\AdminOnly;
 use VuloCart\RestAPI\Paged;
 use VuloCart\RestAPI\Routes;

@@ -467,6 +467,16 @@
 	}
 }
 
+// Local pickup: where and when to collect, under the chosen option.
+.vulocart-checkout-pickup-details {
+	margin: 0 0 0.625rem;
+	padding: 0.75rem 1rem;
+	border-radius: var(--vc-radius-input);
+	background: var(--vc-soft);
+	font-size: 0.875rem;
+	white-space: pre-line;
+}
+
 .vulocart-checkout-payment-widget {
 	margin-top: 1rem;
 }

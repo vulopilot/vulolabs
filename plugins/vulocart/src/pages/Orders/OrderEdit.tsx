@@ -1,5 +1,5 @@
 /* global vulocartLocalizer */
-import { billingText } from '../../lib/priceText';
+import { billingText } from '../../services/priceText';
 import { Fragment, useEffect, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
@@ -8,7 +8,7 @@ import axios from 'axios';
 import { getApiLink } from '@zyra/core';
 import { AvatarComponent, CardComponent } from '@zyra/components';
 import { ButtonInput, SelectInput, TextInput } from '@zyra/inputs';
-import { showErrorToast, errorMessageOf, showToast } from '../../lib/rest-errors';
+import { showErrorToast, errorMessageOf, showToast } from '../../services/rest-errors';
 import './orders-page.scss';
 import '../Products/products-page.scss';
 import { formatWpDate, formatWpDateTime } from '../../services/formatWpDate';
@@ -18,7 +18,7 @@ import { countryName, getCountries, getStates } from '../../blocks/shared/geo';
 import { OrderDownloads } from './OrderDownloads';
 
 /**
- * Order\Domain\FulfillmentStatus::all() (modules/Order/Domain/FulfillmentStatus.php).
+ * Order\FulfillmentStatus::all() (classes/Order/FulfillmentStatus.php).
  */
 const FULFILLMENT_STATUS_OPTIONS = [
 	{ label: 'draft', value: 'draft' },
@@ -30,7 +30,7 @@ const FULFILLMENT_STATUS_OPTIONS = [
 ];
 
 /**
- * Order\Domain\PaymentStatus::all() (modules/Order/Domain/PaymentStatus.php)
+ * Order\PaymentStatus::all() (classes/Order/PaymentStatus.php)
  * - deliberately excludes 'refunded' from this dropdown's own options;
  * refunding goes through the dedicated "Issue refund" action below
  * instead, since a real refund needs an amount, not just a status flip.
@@ -53,7 +53,7 @@ interface OrderItem {
 }
 
 /**
- * Address\Application\AddressService::FIELDS (modules/Address/Application/
+ * Checkout\AddressService::FIELDS (classes/Address/Application/
  * AddressService.php) - the same open-shape bag snapshotted onto an order,
  * not a reusable address-book entry.
  */
@@ -108,6 +108,9 @@ interface OrderDetail {
 	customer_user_id: number | null;
 	customer: { id: number; is_registered: boolean; total_orders: number; total_spent: number; last_order_at: string | null; since: string } | null;
 	created_at: string;
+	/** What a guest looks the order up with, and the link to it on the account page ('' without one). */
+	access_token?: string;
+	account_url?: string;
 }
 
 /** The plugins orders can be copied from. */
@@ -1148,6 +1151,30 @@ export function OrderEdit( { id }: OrderEditProps ) {
 								<InlineAdd label={ __( 'Add phone', 'vulocart' ) } type="tel" placeholder={ __( 'Phone number', 'vulocart' ) } onSave={ ( value ) => saveDetails( { customer_phone: value } ) } />
 							) }
 						</div>
+
+						{ /* Order lookup: what a guest finds this order with, to pass on to one who lost their email. */ }
+						{ order.access_token && (
+							<div className="vc-cust-section">
+								<h4>{ __( 'Order lookup', 'vulocart' ) }</h4>
+								<div className="vc-cust-row">
+									<i className="adminfont-lock" aria-hidden="true" />
+									<code className="vc-cust-token" title={ __( 'Access token', 'vulocart' ) }>{ order.access_token }</code>
+									<button type="button" className="vc-cust-copy" onClick={ () => copy( order.access_token as string ) } aria-label={ __( 'Copy access token', 'vulocart' ) } title={ __( 'Copy', 'vulocart' ) }>
+										<i className="adminfont-copy" aria-hidden="true" />
+									</button>
+								</div>
+								{ order.account_url && (
+									<div className="vc-cust-row">
+										<i className="adminfont-link" aria-hidden="true" />
+										<a href={ order.account_url } target="_blank" rel="noopener noreferrer">{ __( 'Customer’s order page', 'vulocart' ) }</a>
+										<button type="button" className="vc-cust-copy" onClick={ () => copy( order.account_url as string ) } aria-label={ __( 'Copy link to the order', 'vulocart' ) } title={ __( 'Copy', 'vulocart' ) }>
+											<i className="adminfont-copy" aria-hidden="true" />
+										</button>
+									</div>
+								) }
+								<p className="vc-cust-hint">{ __( 'A guest finds this order with its number and this access token. Both are in their order emails.', 'vulocart' ) }</p>
+							</div>
+						) }
 
 						{ /* Addresses: each titled, then the address, "Same as shipping", or a dashed button to add it. */ }
 						<div className="vc-cust-section">

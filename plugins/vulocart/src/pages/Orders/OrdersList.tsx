@@ -8,7 +8,7 @@ import { AvatarComponent, ContainerComponent, ColumnComponent, EntityCellCompone
 import { ButtonInput } from '@zyra/inputs';
 import { TableRow, QueryProps, CategoryCount } from '@zyra/table';
 import { TableCard } from '../../components/TableCard/TableCard';
-import { downloadCSV } from '../../lib/utils';
+import { downloadCSV } from '../../services/utils';
 import './orders-page.scss';
 import '../Products/products-page.scss';
 import { formatWpDate } from '../../services/formatWpDate';
@@ -16,9 +16,9 @@ import ConfirmPopup from '../../components/ConfirmPopup/ConfirmPopup';
 import { formatMoney as formatAmount } from '../../blocks/shared/money';
 
 /**
- * The 6 statuses Order\Domain\FulfillmentStatus::all() declares
- * (modules/Order/Domain/FulfillmentStatus.php) - duplicated here the same
- * way ProductEdit.tsx duplicates VuloCart\Domain\Product\ProductType's list
+ * The 6 statuses Order\FulfillmentStatus::all() declares
+ * (classes/Order/FulfillmentStatus.php) - duplicated here the same
+ * way ProductEdit.tsx duplicates VuloCart\Product\ProductType's list
  * rather than fetching it: small, stable, hand-maintained.
  */
 const FULFILLMENT_STATUS_OPTIONS = [
@@ -31,7 +31,7 @@ const FULFILLMENT_STATUS_OPTIONS = [
 ];
 
 /**
- * Order\Domain\PaymentStatus::all() (modules/Order/Domain/PaymentStatus.php).
+ * Order\PaymentStatus::all() (classes/Order/PaymentStatus.php).
  */
 const PAYMENT_STATUS_OPTIONS = [
 	{ label: __( 'Pending', 'vulocart' ), value: 'pending' },
@@ -159,7 +159,7 @@ interface ExtraBulkAction {
 interface OrdersListProps {
 	/**
 	 * `draft`/`refunds`, from the "Draft Orders"/"Refunds" submenus
-	 * (classes/Admin/Menu.php's `add_orders_menu()`) - seeds the initial
+	 * (classes/Admin.php's `add_orders_menu()`) - seeds the initial
 	 * "saved view" tab rather than the user having to click it after the
 	 * page loads.
 	 */
